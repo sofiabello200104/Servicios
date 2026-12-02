@@ -37,7 +37,7 @@ Tickets por Recurso" chart from Capacidad to the Dashboard central.
   (real-time, accent/case-insensitive), "Todos los clientes" first, keeps the
   Cliente -> Proyecto cascade and the "Limpiar" reset, disabled/help state when
   the Cliente column is absent.
-- [ ] T4 Move "Promedio en minutos y Recuento de Tickets por Recurso" (chart +
+- [x] T4 Move "Promedio en minutos y Recuento de Tickets por Recurso" (chart +
   summary footer: Tickets del equipo / Promedio del equipo) out of Capacidad into
   the Dashboard central, full width (`col-span-full`) directly below the 3 top
   cards (which keep 3 columns on desktop). Fed by the Dashboard central data and
@@ -68,5 +68,9 @@ Tickets por Recurso" chart from Capacidad to the Dashboard central.
 - T3 done: Cliente combobox (input + listbox) over the hidden native select, which
   keeps value/cascade/disabled state; no new pure logic (reuses textMatchesQuery).
 
+- T4 done: chart moved to Dashboard central (dashboard.js renderTicketStats), fed by
+  buildDashboardCentral().ticketStats (statsPorRecursoDeTickets); Capacidad render
+  code removed; `npm test` 140 pass.
+
 ## Next step
-T4.
+Review / delivery decision (all tasks done).

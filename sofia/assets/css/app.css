@@ -199,6 +199,8 @@ input[type="date"].filter-select{min-width:150px;}
 /* ===== Correspondencia Recibida ===== */
 .cor-kpi{border-top:3px solid var(--brand);}
 .cor-chart-card{display:flex;flex-direction:column;height:400px;}
+/* Dashboard central > tickets-stats chart: scrolls sideways when many resources. */
+.dash-ticketstats-scroll{overflow-x:auto;overflow-y:hidden;}
 .cor-chart-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:4px;}
 .cor-chart-scroll::-webkit-scrollbar{width:6px;}
 .cor-chart-scroll::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:999px;}

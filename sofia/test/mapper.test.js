@@ -1782,6 +1782,42 @@ test('buildDashboardCentral: cards match the modules; each acción dated by its 
   assert.deepEqual(f.linea.series.map((s) => s.accion), ['REVISION CALIDAD', 'REVISION DEV', 'REVISION SOLUCION']);
 });
 
+test('statsPorRecursoDeTickets groups by resource ignoring accents/case, averages Minutos ignoring blanks', () => {
+  const tickets = mapper.normalizeTickets([
+    rawTicketWithHours({ ID: 1, Recurso_Soporte: 'Lina María Peralta', Minutos: '30' }),
+    rawTicketWithHours({ ID: 2, Recurso_Soporte: 'LINA MARIA PERALTA', Minutos: '60' }),
+    rawTicketWithHours({ ID: 3, Recurso_Soporte: 'Lina Maria Peralta', Minutos: null }), // counted, not averaged
+    rawTicketWithHours({ ID: 4, Recurso_Soporte: 'Luis Gomez', Minutos: '10' }),
+    rawTicketWithHours({ ID: 5, Recurso_Soporte: '', Minutos: '99' }) // no resource -> skipped
+  ]);
+  const s = mapper.statsPorRecursoDeTickets(tickets);
+  assert.equal(s.porRecurso.length, 2);
+  assert.equal(s.porRecurso[0].tickets, 3); // most tickets first
+  assert.equal(s.porRecurso[0].conMinutos, 2);
+  assert.equal(s.porRecurso[0].promedioMinutos, 45);
+  assert.equal(s.porRecurso[1].promedioMinutos, 10);
+  assert.equal(s.totales.tickets, 4);
+  assert.equal(s.totales.promedioMinutos, 33.3); // (30 + 60 + 10) / 3
+  assert.deepEqual(mapper.statsPorRecursoDeTickets([]).porRecurso, []);
+});
+
+test('buildDashboardCentral.ticketStats uses the same filtered set as the tops (range + acción/proceso)', () => {
+  const rows = [
+    { ID: 1, Estado: 1, Accion: 'REALIZAR', Proceso: 'Mantenimiento', Recurso_Accion: 'Ana Ruiz', Recurso_Soporte: 'Ana Ruiz', Minutos: '30', Fecha_Soporte_Inicial: '2026-09-01' },
+    { ID: 2, Estado: 1, Accion: 'REALIZAR', Proceso: 'Implementación', Recurso_Accion: 'Ana Ruiz', Recurso_Soporte: 'Ana Ruiz', Minutos: '90', Fecha_Soporte_Inicial: '2026-09-02' },
+    { ID: 3, Estado: 1, Accion: 'REALIZAR', Proceso: 'Mantenimiento', Recurso_Accion: 'Luis Diaz', Recurso_Soporte: 'Luis Diaz', Minutos: '20', Fecha_Soporte_Inicial: '2026-10-20' },
+    { ID: 4, Estado: 2, Accion: 'CIERRE', Proceso: 'Mantenimiento', Recurso_Accion: 'Luis Diaz', Recurso_Soporte: 'Luis Diaz', Minutos: '500', Fecha_Soporte_Inicial: '2026-09-01' } // inactive
+  ];
+  const t = mapper.normalizeTickets(rows);
+  const all = mapper.buildDashboardCentral(t, { now: '2026-11-01' }).ticketStats;
+  assert.equal(all.hasMinutos, true);
+  assert.equal(all.totales.tickets, 3);
+  const ranged = mapper.buildDashboardCentral(t, { now: '2026-11-01', hasta: '2026-09-30' }).ticketStats;
+  assert.deepEqual(ranged.porRecurso.map((r) => [r.recurso, r.tickets, r.promedioMinutos]), [['Ana Ruiz', 2, 60]]);
+  const proc = mapper.buildDashboardCentral(t, { now: '2026-11-01', proceso: 'Implementación' }).ticketStats;
+  assert.deepEqual(proc.porRecurso.map((r) => [r.recurso, r.tickets]), [['Ana Ruiz', 1]]);
+});
+
 test('buildDashboardCentral: real OData names Fecha_Inicial_Diagnostico_Calidad / Fecha_DEV_Inicial / Fecha_inicial_Revision_Solucion feed the Segundo Nivel lines', () => {
   const base = { Estado: 2, Accion: 'CIERRE', Proceso: 'Mantenimiento', Recurso_Accion: 'Ana Ruiz', Fecha_Soporte_Inicial: '2026-09-01',
     Fecha_DEV_Inicial: null, Fecha_Inicial_Diagnostico_Calidad: null, Fecha_inicial_Revision_Solucion: null };

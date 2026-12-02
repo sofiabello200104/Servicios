@@ -106,6 +106,59 @@
     C.chartEmptyState(id, !list.length, 'Sin tickets para los filtros seleccionados');
   }
 
+  // Grouped bars per resource: light blue = Promedio de Minutos, dark blue =
+  // Recuento de Tickets. d.ticketStats comes from the same filtered set as
+  // the tops (M.buildDashboardCentral). Long names are truncated on the axis
+  // (full name in the tooltip) and the box widens so labels never overlap.
+  var STATS_COLORS = { promedio: '#0099FF', recuento: '#002299' };
+  var STATS_PX_PER_RESOURCE = 84;
+  var fmtMin = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  function renderTicketStats(d) {
+    var C = window.SOFIA_CHARTS, st = d.ticketStats, rows = st.porRecurso;
+    var id = 'chart-dash-tickets-stats';
+    var fullNames = rows.map(function (r) { return r.recurso; });
+    var labels = fullNames.map(function (n) { return short(n, 14); });
+    var inner = $('dash-ticketstats-inner');
+    inner.style.minWidth = rows.length * STATS_PX_PER_RESOURCE + 'px';
+
+    var tot = st.totales;
+    var text = 'Tickets del equipo: ' + fmt.format(tot.tickets) + ' · Promedio del equipo: ' +
+      (tot.promedioMinutos != null ? fmtMin.format(tot.promedioMinutos) + ' min/ticket' : '—');
+    if (!st.hasMinutos) text += '. La plantilla OData no incluye la columna Minutos: la serie "Promedio de Minutos" no se puede calcular.';
+    $('chart-dash-tickets-stats-note').textContent = text;
+
+    function labelFor(color, f) {
+      return { display: function (ctx) { var v = ctx.dataset.data[ctx.dataIndex]; return v != null && v > 0; },
+               anchor: 'end', align: 'end', offset: 2, color: color, font: { weight: '700', size: 10 }, formatter: f };
+    }
+    C.barChart(id, [
+      { label: 'Promedio de Minutos', data: rows.map(function (r) { return r.promedioMinutos; }),
+        backgroundColor: STATS_COLORS.promedio, borderRadius: 4, maxBarThickness: 28,
+        datalabels: labelFor(STATS_COLORS.promedio, function (v) { return fmtMin.format(v); }) },
+      { label: 'Recuento de Tickets', data: rows.map(function (r) { return r.tickets; }),
+        backgroundColor: STATS_COLORS.recuento, borderRadius: 4, maxBarThickness: 28,
+        datalabels: labelFor(STATS_COLORS.recuento, function (v) { return fmt.format(v); }) }
+    ], {
+      labels: labels, dataLabels: true,
+      xOpts: { ticks: { autoSkip: false, font: { size: 11 }, maxRotation: 0, minRotation: 0 } },
+      yOpts: { beginAtZero: true, grace: '12%', title: { display: true, text: 'Minutos / Tickets', color: '#94A3B8', font: { size: 11 } } },
+      tooltipOpts: { callbacks: {
+        title: function (items) { return fullNames[items[0].dataIndex]; },
+        label: function (item) {
+          var r = rows[item.dataIndex];
+          if (item.datasetIndex === 0) {
+            return r.promedioMinutos != null
+              ? 'Promedio: ' + fmtMin.format(r.promedioMinutos) + ' min/ticket (' + fmt.format(r.conMinutos) + ' con dato)'
+              : 'Promedio: sin dato de minutos';
+          }
+          return 'Tickets: ' + fmt.format(r.tickets);
+        }
+      } }
+    });
+    C.chartEmptyState(id, !rows.length, 'Sin tickets para los filtros seleccionados');
+  }
+
   function renderChips() {
     var parts = [];
     if (S.accion) parts.push({ k: 'accion', t: 'Acción: ' + labelAccion(S.accion) });
@@ -128,6 +181,7 @@
     topChart('chart-dash-top-clientes', d.topClientes, '#0EA5E9', true);
     topChart('chart-dash-top-primer', d.topRecursosPrimer, '#2563EB');
     topChart('chart-dash-top-calidad', d.topRecursosCalidad, '#A855F7');
+    renderTicketStats(d);
   }
 
   function wire() {

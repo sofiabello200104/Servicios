@@ -1753,6 +1753,38 @@
 
   function dashCanonAccion(a) { return DASH_ACCION_ALIAS[a] || a; }
 
+  // statsPorRecursoDeTickets(tickets): ticket count ("Recuento de ID") and
+  // average minutes ("Promedio de Minutos") per Recurso_Soporte over an
+  // ALREADY filtered ticket list. Resources are fused accent/case-insensitively
+  // and listed most tickets first. Same rules as buildTicketStatsPorRecurso:
+  // blank-ID tickets and the "Sin dato" resource are skipped, and Promedio =
+  // sum(Minutos) / tickets WITH a Minutos value (null when there are none).
+  function statsPorRecursoDeTickets(tickets) {
+    tickets = Array.isArray(tickets) ? tickets : [];
+    var byKey = {}, order = [];
+    tickets.forEach(function (t) {
+      if (!t.recursoSoporte || t.recursoSoporte === 'Sin dato') return;
+      if (t.id == null || String(t.id).trim() === '') return;
+      var k = recursoGroupKey(toTitleCase(t.recursoSoporte));
+      if (!byKey[k]) { byKey[k] = { recurso: t.recursoSoporte, tickets: 0, minutosSum: 0, conMinutos: 0 }; order.push(k); }
+      var a = byKey[k];
+      a.tickets += 1;
+      if (typeof t.minutos === 'number' && isFinite(t.minutos)) { a.minutosSum += t.minutos; a.conMinutos += 1; }
+    });
+    function avg(sum, n) { return n > 0 ? Math.round(sum / n * 10) / 10 : null; }
+    var porRecurso = order.map(function (k) {
+      var a = byKey[k];
+      return { recurso: a.recurso, tickets: a.tickets, conMinutos: a.conMinutos, minutosSum: round4(a.minutosSum), promedioMinutos: avg(a.minutosSum, a.conMinutos) };
+    }).sort(function (x, y) { return (y.tickets - x.tickets) || x.recurso.localeCompare(y.recurso); });
+    var tot = porRecurso.reduce(function (s, r) {
+      return { tickets: s.tickets + r.tickets, conMinutos: s.conMinutos + r.conMinutos, minutosSum: s.minutosSum + r.minutosSum };
+    }, { tickets: 0, conMinutos: 0, minutosSum: 0 });
+    return {
+      porRecurso: porRecurso,
+      totales: { tickets: tot.tickets, conMinutos: tot.conMinutos, promedioMinutos: avg(tot.minutosSum, tot.conMinutos) }
+    };
+  }
+
   function buildDashboardCentral(tickets, filters) {
     filters = filters || {};
     tickets = Array.isArray(tickets) ? tickets : [];
@@ -1867,12 +1899,20 @@
       return sortedCounts(counts).slice(0, 10);
     }
 
+    // "Promedio en minutos y Recuento de Tickets por Recurso": same filtered
+    // set as the tops (activos in the range + acción/proceso). hasMinutos
+    // looks at the whole feed so "no Minutos column" is told apart from
+    // "column present but no value in this range".
+    var ticketStats = statsPorRecursoDeTickets(activosFiltrados);
+    ticketStats.hasMinutos = tickets.some(function (t) { return t.minutos !== undefined; });
+
     return {
       cards: { activos: total, acciones: acciones, mantenimiento: porProceso['Mantenimiento'] || 0, implementacion: porProceso['Implementación'] || 0 },
       linea: { granularidad: granularidad, labels: buckets, series: eventos, desde: start !== null ? isoDate(new Date(start)) : null, hasta: isoDate(hastaLinea) },
       topClientes: sortedCounts(clienteCount).slice(0, 10),
       topRecursosPrimer: topRecursos({ equipo: CAP_CARD_RECURSOS, acciones: ACTIVOS_SERVICIOS_ACCIONES }),
       topRecursosCalidad: topRecursos({ acciones: SEGUNDO_NIVEL_ACCIONES }),
+      ticketStats: ticketStats,
       hasCliente: hasClienteColumn(tickets)
     };
   }
@@ -1911,6 +1951,7 @@
     capacityStatus: capacityStatus,
     buildCapacidad: buildCapacidad,
     buildTicketStatsPorRecurso: buildTicketStatsPorRecurso,
+    statsPorRecursoDeTickets: statsPorRecursoDeTickets,
     RECURSO_OTRO: RECURSO_OTRO,
     buildRecursoTickets: buildRecursoTickets,
     buildActivos: buildActivos,

@@ -338,6 +338,13 @@ Se muestra **una tarjeta por cada recurso de la selección actual** del filtro
 Recursos (ya no hay lista fija de 12 personas). `CAP_CARD_RECURSOS` (mapper.js)
 solo se conserva para el "Top recursos de Primer Nivel" del Dashboard.
 
+La gráfica **"Promedio en minutos y Recuento de Tickets por Recurso"** ya no
+está en Capacidad: vive en el **Dashboard central**, a todo el ancho bajo los
+tres tops. Usa los mismos tickets y filtros que los tops (activos en el rango
+de fechas más la tarjeta de acción/proceso elegida) y la calcula
+`statsPorRecursoDeTickets` (mapper.js, expuesta en
+`buildDashboardCentral(...).ticketStats`).
+
 El ordenamiento que antes daban las cabeceras clicables de la tabla ahora
 vive en el `<select>` **"Ordenar por"** (`#cap-cards-sort`), que escribe el
 mismo `_capSortState`.

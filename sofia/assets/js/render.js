@@ -511,101 +511,6 @@
     }
   }
 
-  /* -------- Grouped bar: Avg minutes + ticket count per resource -------- */
-
-  const CAP_TICKETS_COLORS = { promedio: '#0099FF', recuento: '#002299' };
-
-  // Full name on the X axis, split in two lines (nombres / apellidos) so the
-  // 12 people fit side by side without rotating the labels. Chart.js draws
-  // an array label as one line per item. With 4+ words the split falls after
-  // the 2nd word (Colombian convention: two given names, two surnames).
-  function axisRecursoName(full) {
-    const w = String(full || '').trim().split(/\s+/);
-    if (w.length <= 2) return w;
-    const cut = w.length >= 4 ? 2 : 1;
-    return [w.slice(0, cut).join(' '), w.slice(cut).join(' ')];
-  }
-
-  // ticketStats = M.buildTicketStatsPorRecurso(tickets, filters): one row per
-  // resource in the filter's team (0-ticket people included), in list order.
-  function renderCapTicketsBar(ticketStats) {
-    const rows = ticketStats.porRecurso;
-    const labels = rows.map((r) => axisRecursoName(r.recurso));
-    const fullNames = rows.map((r) => r.recurso);
-    // null (no Minutos value) -> no bar and no label, rather than a fake 0.
-    const avgData = rows.map((r) => r.promedioMinutos);
-    const countData = rows.map((r) => r.tickets);
-
-    const hasData = rows.some((r) => r.tickets > 0);
-    C.chartEmptyState('chart-cap-tickets-stats', !hasData, 'Sin tickets para los filtros seleccionados');
-
-    const noteEl = document.getElementById('chart-cap-tickets-stats-note');
-    if (noteEl) {
-      const tot = ticketStats.totales;
-      const parts = [
-        'Tickets del equipo: ' + formatEntero(tot.tickets) + ' (de ' + formatEntero(ticketStats.todos.tickets) + ' en total)',
-        'Promedio del equipo: ' + (tot.promedioMinutos != null ? formatMinutos(tot.promedioMinutos) + ' min/ticket' : '—'),
-        'Período (por Fecha del ticket): ' + isoToDMY(ticketStats.periodo.from) + ' – ' + isoToDMY(ticketStats.periodo.to)
-      ];
-      let text = parts.join(' · ');
-      if (!ticketStats.hasMinutos) {
-        text += '. La plantilla OData no incluye la columna Minutos: la serie "Promedio de Minutos" no se puede calcular.';
-      }
-      noteEl.textContent = text;
-    }
-
-    const labelFor = (color, fmt) => ({
-      display: (ctx) => {
-        const v = ctx.dataset.data[ctx.dataIndex];
-        return v != null && v > 0;
-      },
-      anchor: 'end',
-      align: 'end',
-      offset: 2,
-      color: color,
-      font: { weight: '700', size: 10 },
-      formatter: fmt
-    });
-
-    C.barChart('chart-cap-tickets-stats', [
-      {
-        label: 'Promedio de Minutos',
-        data: avgData,
-        backgroundColor: CAP_TICKETS_COLORS.promedio,
-        borderRadius: 4,
-        maxBarThickness: 28,
-        datalabels: labelFor(CAP_TICKETS_COLORS.promedio, (v) => formatMinutos(v))
-      },
-      {
-        label: 'Recuento de Tickets',
-        data: countData,
-        backgroundColor: CAP_TICKETS_COLORS.recuento,
-        borderRadius: 4,
-        maxBarThickness: 28,
-        datalabels: labelFor(CAP_TICKETS_COLORS.recuento, (v) => formatEntero(v))
-      }
-    ], {
-      labels: labels,
-      dataLabels: true,
-      xOpts: { ticks: { autoSkip: false, font: { size: 11 }, maxRotation: 0, minRotation: 0 } },
-      yOpts: { beginAtZero: true, grace: '12%', title: { display: true, text: 'Minutos / Tickets', color: '#94A3B8', font: { size: 11 } } },
-      tooltipOpts: {
-        callbacks: {
-          title: (items) => fullNames[items[0].dataIndex],
-          label: (item) => {
-            const r = rows[item.dataIndex];
-            if (item.datasetIndex === 0) {
-              return r.promedioMinutos != null
-                ? 'Promedio: ' + formatMinutos(r.promedioMinutos) + ' min/ticket (' + formatEntero(r.conMinutos) + ' con dato)'
-                : 'Promedio: sin dato de minutos';
-            }
-            return 'Tickets: ' + formatEntero(r.tickets);
-          }
-        }
-      }
-    });
-  }
-
   function sortCapRows(rows, key, dir) {
     return rows.slice().sort((a, b) => {
       let va = a[key], vb = b[key];
@@ -815,7 +720,6 @@
     const ticketStats = M.buildTicketStatsPorRecurso(tickets, filters);
 
     renderCapKpis(result, ticketStats);
-    renderCapTicketsBar(ticketStats);
     renderCapTable(result, filters);
   }
 

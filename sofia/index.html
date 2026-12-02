@@ -190,6 +190,15 @@
             <p class="text-[11px] text-slate-400 mb-3">Mismo conteo que el módulo de Segundo Nivel</p>
             <div class="cor-chart-scroll"><div><canvas id="chart-dash-top-calidad"></canvas></div></div>
           </div>
+
+          <!-- Promedio de minutos y Recuento de tickets por recurso (ancho
+               completo; antes en Capacidad). Mismos tickets y filtros que los tops. -->
+          <div class="card p-5 col-span-full card-loading-target">
+            <h3 class="text-sm font-bold text-slate-800">Promedio en minutos y Recuento de Tickets por Recurso</h3>
+            <p class="text-[11px] text-slate-400 mb-3">Tickets activos según los filtros del dashboard</p>
+            <div class="dash-ticketstats-scroll"><div id="dash-ticketstats-inner" class="chart-box-legend"><canvas id="chart-dash-tickets-stats"></canvas></div></div>
+            <p class="text-[11px] text-slate-500 mt-2" id="chart-dash-tickets-stats-note"></p>
+          </div>
         </div>
 
       </div>
@@ -254,14 +263,6 @@
             <p><strong>Horario agendable:</strong> de lunes a viernes se toman las franjas de 8:00 a.m. a 12:00 m. y de 2:00 p.m. a 5:00 p.m., destinadas a las conexiones; es decir, cada recurso tiene 7 horas diarias para agendar.</p>
             <p><strong>Franjas de trámite:</strong> de 12:00 m. a 12:50 p.m. (lunes a viernes) y de 5:00 p.m. a 5:30 p.m. (lunes a jueves) no hacen parte de la Capacidad Instalada: quedan para que el recurso tramite lo pendiente de las conexiones, escale casos al segundo nivel y realice pruebas. Si en esas franjas se le agenda una actividad (tarea, tarea con revisión, capacitación, seguimiento u otra), esas horas sí se suman a su Capacidad Instalada, porque es tiempo que no pudo usar para adelantar trámites.</p>
           </div>
-        </div>
-
-        <!-- Grouped bar: Promedio de minutos y Recuento de tickets por recurso
-             (ancho completo; reemplaza "Consumo por Proyecto", 2026-10-02) -->
-        <div class="card p-5 card-loading-target mb-6">
-          <h3 class="text-sm font-bold text-slate-800 mb-3">Promedio en minutos y Recuento de Tickets por Recurso</h3>
-          <div class="chart-box-legend"><canvas id="chart-cap-tickets-stats"></canvas></div>
-          <p class="text-[11px] text-slate-500 mt-2" id="chart-cap-tickets-stats-note"></p>
         </div>
 
         <!-- Detalle por recurso: cuadrícula de tarjetas (reemplaza la tabla).
