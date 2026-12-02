@@ -100,7 +100,95 @@
 
   /* ---------- views (T3 / T4) ---------- */
 
-  function renderDayView(agenda) { return '<p class="text-xs text-slate-500">Vista diaria en construcción.</p>'; }
+  /* ---------- Day view (T3) ---------- */
+
+  const AXIS_START = 8;
+  const AXIS_END = 17.5;
+  const AXIS_SPAN = AXIS_END - AXIS_START;
+  const LUNCH = { start: 12 + 50 / 60, end: 14 };
+
+  function pctX(h) { return Math.max(0, Math.min(100, (h - AXIS_START) / AXIS_SPAN * 100)); }
+  function posStyle(start, end) {
+    const l = pctX(start);
+    return 'left:' + l.toFixed(3) + '%;width:' + Math.max(0, pctX(end) - l).toFixed(3) + '%;';
+  }
+
+  function resourceCell(name, color) {
+    return '<div class="cal-rowlabel">' +
+      '<div class="cap-avatar cal-avatar" style="background:' + escapeHtml(color) + ';" aria-hidden="true">' + escapeHtml(M.initialsFromName(name)) + '</div>' +
+      '<span class="cal-rowname" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</span></div>';
+  }
+
+  // Assigns each block a lane so overlapping activities (e.g. a duplicated
+  // block 1 / block 3) stack instead of hiding each other.
+  function assignLanes(blocks) {
+    const laneEnds = [];
+    const lanes = blocks.map((b) => {
+      let i = laneEnds.findIndex((e) => e <= b.start);
+      if (i === -1) { i = laneEnds.length; laneEnds.push(0); }
+      laneEnds[i] = b.end;
+      return i;
+    });
+    return { lanes: lanes, count: Math.max(1, laneEnds.length) };
+  }
+
+  function blockTitle(b, dim) {
+    return tip([
+      dim ? 'Ocupado en otro proyecto' : (b.fuente === 'Ticket' ? 'Ticket' : b.fuente),
+      b.cliente ? 'Cliente: ' + b.cliente : '',
+      'Proyecto: ' + (b.proyecto || 'Sin proyecto'),
+      b.ticketId != null ? 'Ticket: ' + b.ticketId : '',
+      b.actividad && b.actividad !== b.fuente ? 'Actividad: ' + b.actividad : (b.fuente !== 'Ticket' ? 'Fuente: ' + b.fuente : ''),
+      'Horario: ' + fmtRange(b.start, b.end) + ' (' + fmtDur(b.hours) + ')'
+    ]);
+  }
+
+  function dayTrackHtml(day, filterActive) {
+    if (day.tipo !== 'laboral') {
+      return '<div class="cal-track cal-track-off"><span class="cal-off-label">' + dayTypeLabel(day.tipo) + '</span></div>';
+    }
+    let html = '<div class="cal-track">';
+    // Static shading: lunch and the trámite franjas of that weekday.
+    html += '<div class="cal-shade cal-shade-lunch" style="' + posStyle(LUNCH.start, LUNCH.end) + '" title="Almuerzo (no laborable)"></div>';
+    const franjas = dow(day.date) === 5 ? M.JORNADA.viernes.franjasTramite : M.JORNADA.lunesAJueves.franjasTramite;
+    franjas.forEach((f) => {
+      html += '<div class="cal-shade cal-shade-tramite" style="' + posStyle(f.inicio, f.fin) + '" title="Trámite: ' + fmtRange(f.inicio, f.fin) + '"></div>';
+    });
+    if (state.showFree) {
+      day.free.forEach((f) => {
+        html += '<div class="cal-free" style="' + posStyle(f.start, f.end) + '" title="' + tip(['Espacio disponible', fmtRange(f.start, f.end) + ' (' + fmtDur(f.hours) + ')']) + '">' +
+          '<span>Libre: ' + fmtRange(f.start, f.end) + ' (' + fmtDur(f.hours) + ')</span></div>';
+      });
+    }
+    const placed = assignLanes(day.blocks);
+    day.blocks.forEach((b, i) => {
+      const dim = filterActive && !b.matchesFilter;
+      const h = 100 / placed.count;
+      html += '<div class="cal-block' + (dim ? ' cal-block-dim' : '') + '" style="' + posStyle(b.start, b.end) + 'top:' + (placed.lanes[i] * h).toFixed(2) + '%;height:' + h.toFixed(2) + '%;" title="' + blockTitle(b, dim) + '">' +
+        '<span>' + escapeHtml(dim ? 'Ocupado en otro proyecto' : (b.proyecto || b.actividad || 'Ocupado')) + '</span></div>';
+    });
+    return html + '</div>';
+  }
+
+  function renderDayView(agenda) {
+    const iso = agenda.days[0];
+    const f = state.filters || {};
+    const filterActive = !!((f.cliente && f.cliente !== 'all') || (f.proyecto && f.proyecto !== 'all'));
+    let axis = '<div class="cal-row cal-row-head"><div class="cal-rowlabel cal-rowlabel-head">Recurso</div><div class="cal-track cal-axis">';
+    for (let h = AXIS_START; h < AXIS_END; h += 0.5) {
+      axis += '<span class="cal-tick' + (h % 1 ? ' cal-tick-half' : '') + '" style="left:' + pctX(h).toFixed(3) + '%;">' + (h % 1 ? '' : fmtTime(h)) + '</span>';
+    }
+    axis += '</div><div class="cal-rowsum cal-rowsum-head">Resumen</div></div>';
+    const rows = agenda.recursos.map((r) => {
+      const day = r.days[iso];
+      const summary = day.tipo !== 'laboral'
+        ? '<span class="cal-pill-status cal-pill-off">' + dayTypeLabel(day.tipo) + '</span>'
+        : '<span class="cal-pill-status ' + escapeHtml(day.badgeClass) + '" title="' + escapeHtml(day.estado) + '">' + fmtDur(day.bookedHours) + ' ocup. · ' + Math.round(day.pct) + '%</span>' +
+          (state.showFree ? '<span class="cal-sum-free">' + fmtDur(day.availableHours) + ' disp.</span>' : '');
+      return '<div class="cal-row">' + resourceCell(r.recurso, day.color) + dayTrackHtml(day, filterActive) + '<div class="cal-rowsum">' + summary + '</div></div>';
+    }).join('');
+    return '<div class="cal-day">' + axis + rows + '</div>';
+  }
   function renderWeekView(agenda) { return '<p class="text-xs text-slate-500">Vista semanal en construcción.</p>'; }
   function renderMonthView(agenda) { return '<p class="text-xs text-slate-500">Vista mensual en construcción.</p>'; }
 

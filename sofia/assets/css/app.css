@@ -241,3 +241,30 @@ input[type="date"].filter-select{min-width:150px;}
 .cal-dot-free{border:1.5px dashed #10B981;background:#ECFDF5;}
 .cal-dot-tramite{background:repeating-linear-gradient(45deg,#E2E8F0,#E2E8F0 2px,#F8FAFC 2px,#F8FAFC 4px);}
 .cal-dot-off{background:#CBD5E1;}
+.cal-day{min-width:860px;}
+.cal-row{display:flex;align-items:stretch;border-top:1px solid #E2E8F0;}
+.cal-row-head{border-top:none;}
+.cal-rowlabel{flex:0 0 190px;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 0;position:sticky;left:0;background:#fff;z-index:3;}
+.cal-rowlabel-head{font-size:11px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:.04em;}
+.cal-avatar{width:30px;height:30px;font-size:11px;}
+.cal-rowname{font-size:12px;font-weight:600;color:#0F172A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cal-track{flex:1 1 auto;position:relative;min-width:520px;height:46px;margin:5px 0;background:#F8FAFC;border-radius:8px;overflow:hidden;}
+.cal-axis{height:20px;background:transparent;margin:0;overflow:visible;}
+.cal-tick{position:absolute;top:0;font-size:10px;color:#64748B;transform:translateX(-50%);padding-bottom:2px;}
+.cal-tick:first-child{transform:none;}
+.cal-tick-half{border-left:1px solid #E2E8F0;height:6px;top:12px;}
+.cal-rowsum{flex:0 0 150px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding-left:10px;font-size:11px;}
+.cal-rowsum-head{font-size:11px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:.04em;justify-content:flex-end;}
+.cal-sum-free{color:#047857;font-weight:600;}
+.cal-pill-status{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;white-space:nowrap;}
+.cal-pill-off{background:#E2E8F0;color:#475569;}
+.cal-shade{position:absolute;top:0;bottom:0;}
+.cal-shade-lunch{background:#E2E8F0;opacity:.7;}
+.cal-shade-tramite{background:repeating-linear-gradient(45deg,#E2E8F0,#E2E8F0 3px,#F8FAFC 3px,#F8FAFC 7px);}
+.cal-free{position:absolute;top:3px;bottom:3px;border:1.5px dashed #10B981;background:#ECFDF5;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#047857;overflow:hidden;white-space:nowrap;}
+.cal-free span{padding:0 4px;overflow:hidden;text-overflow:ellipsis;}
+.cal-block{position:absolute;background:#0EA5E9;color:#fff;border-radius:6px;border:1px solid #fff;display:flex;align-items:center;font-size:10px;font-weight:600;overflow:hidden;white-space:nowrap;z-index:2;}
+.cal-block span{padding:0 5px;overflow:hidden;text-overflow:ellipsis;}
+.cal-block-dim{background:#94A3B8;}
+.cal-track-off{background:#E2E8F0;display:flex;align-items:center;justify-content:center;}
+.cal-off-label{font-size:12px;font-weight:600;color:#64748B;}

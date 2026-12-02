@@ -48,7 +48,7 @@ they do not show WHEN a resource is free.
   "Mostrar espacios disponibles" switch (on by default), focus date synced to
   Desde/Hasta, reacts to Recursos/Cliente/Proyecto/Limpiar, loading skeleton and
   empty state.
-- [ ] T3 Day view: hour axis 08:00-17:30, one row per selected resource (avatar
+- [x] T3 Day view: hour axis 08:00-17:30, one row per selected resource (avatar
   initials + name), busy blocks with tooltip (cliente, proyecto, ticket/actividad,
   range, duration), free blocks dashed "Libre: 10:00 - 12:00 (2h)", lunch and
   trámite shading. Cliente/Proyecto filter: matching blocks highlighted, others
@@ -78,7 +78,8 @@ they do not show WHEN a resource is free.
 ## Progress
 - Branch `feat/capacidad-calendario` from main @ 1dc2c71 (1dc2c71 not pushed yet).
 - T1 done: mapper.js buildAgenda/dayType/mergeIntervals/freeSlots/CAP_EXTRA_HOLIDAYS + 8 tests; npm test 148/148.
+- T3 done: Day view (hour axis 08:00-17:30, lunch/trámite shading, busy/free blocks with tooltips, dim non-matching Cliente/Proyecto blocks); npm test 148/148.
 - T2 done: calendar.js shell (pills, nav, free switch, collapse, empty state) wired from renderCapacidad; section in index.html; CSS; npm test 148/148.
 
 ## Next step
-T3.
+T4.
