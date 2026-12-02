@@ -33,7 +33,7 @@ Tickets por Recurso" chart from Capacidad to the Dashboard central.
 - [x] T2 Recursos multi-select: search input at the top of the panel, real-time,
   accent/case-insensitive (same pattern as the existing Primer Nivel recurso
   search).
-- [ ] T3 Cliente filter: replace native `<select>` with a searchable combobox
+- [x] T3 Cliente filter: replace native `<select>` with a searchable combobox
   (real-time, accent/case-insensitive), "Todos los clientes" first, keeps the
   Cliente -> Proyecto cascade and the "Limpiar" reset, disabled/help state when
   the Cliente column is absent.
@@ -65,5 +65,8 @@ Tickets por Recurso" chart from Capacidad to the Dashboard central.
 
 - T2 done: search box in the Recursos panel using M.textMatchesQuery (tested in T1).
 
+- T3 done: Cliente combobox (input + listbox) over the hidden native select, which
+  keeps value/cascade/disabled state; no new pure logic (reuses textMatchesQuery).
+
 ## Next step
-T3.
+T4.

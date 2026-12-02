@@ -221,8 +221,14 @@
             </div>
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="filter-cap-cliente">Cliente</label>
-            <select id="filter-cap-cliente" class="filter-select"><option value="all">Todos los clientes</option></select>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="filter-cap-cliente-input">Cliente</label>
+            <!-- Searchable combobox. The hidden <select> stays the source of
+                 truth (value, options, disabled state, change event). -->
+            <div class="multi-select" id="filter-cap-cliente-combo">
+              <input type="text" id="filter-cap-cliente-input" class="filter-select" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="filter-cap-cliente-listbox" autocomplete="off" placeholder="Todos los clientes" />
+              <div class="multi-select-panel" id="filter-cap-cliente-listbox" role="listbox" hidden></div>
+              <select id="filter-cap-cliente" hidden tabindex="-1" aria-hidden="true"><option value="all">Todos los clientes</option></select>
+            </div>
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="filter-cap-proyecto">Proyecto</label>

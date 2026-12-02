@@ -338,6 +338,7 @@
     if (clienteSel) clienteSel.addEventListener('change', () => window.SOFIA_RENDER.onCapClienteChange());
 
     window.SOFIA_RENDER.wireCapRecursosMultiSelect();
+    window.SOFIA_RENDER.wireCapClienteCombobox();
     window.SOFIA_RENDER.wireDrilldownModal();
 
     // Primer and Segundo Nivel share one template (createNivelView in

@@ -293,6 +293,107 @@
 
   /* -------- Filters: populate / read -------- */
 
+  /* Cliente is a searchable combobox over the hidden <select>
+     #filter-cap-cliente, which keeps the value, options and disabled state
+     (so readCapFilters, the Cliente -> Proyecto cascade and the change
+     listener are untouched); the input + listbox below are its UI. */
+
+  // Input text and enabled state follow the <select>. Called after the
+  // options are rebuilt and after any programmatic value change.
+  function syncClienteCombo() {
+    const sel = document.getElementById('filter-cap-cliente');
+    const input = document.getElementById('filter-cap-cliente-input');
+    if (!sel || !input) return;
+    const opt = sel.options[sel.selectedIndex];
+    input.disabled = sel.disabled;
+    input.value = opt ? opt.textContent : '';
+  }
+
+  let _capClienteComboWired = false;
+  function wireCapClienteCombobox() {
+    if (_capClienteComboWired) return;
+    const sel = document.getElementById('filter-cap-cliente');
+    const input = document.getElementById('filter-cap-cliente-input');
+    const box = document.getElementById('filter-cap-cliente-listbox');
+    if (!sel || !input || !box) return;
+    _capClienteComboWired = true;
+    let active = -1;
+
+    function setOpen(open) {
+      box.hidden = !open;
+      input.setAttribute('aria-expanded', String(open));
+      if (!open) active = -1;
+    }
+
+    function visibleOptions() { return Array.from(box.querySelectorAll('.combo-option')); }
+
+    function setActive(i) {
+      const opts = visibleOptions();
+      if (!opts.length) { active = -1; return; }
+      active = (i + opts.length) % opts.length;
+      opts.forEach((el, n) => el.classList.toggle('active', n === active));
+      opts[active].scrollIntoView({ block: 'nearest' });
+    }
+
+    // query '' lists everything; otherwise only the matching options.
+    function renderList(query) {
+      const rows = Array.from(sel.options).filter((o) => M.textMatchesQuery(o.textContent, query));
+      box.innerHTML = rows.length
+        ? rows.map((o) => (
+            '<div class="multi-select-option combo-option" role="option" data-value="' + escapeHtml(o.value) + '"' +
+            ' aria-selected="' + (o.value === sel.value) + '">' + escapeHtml(o.textContent) + '</div>'
+          )).join('')
+        : '<div class="combo-empty">Sin coincidencias</div>';
+      active = -1;
+    }
+
+    function openList(query) {
+      if (input.disabled) return;
+      renderList(query || '');
+      setOpen(true);
+    }
+
+    function choose(value) {
+      const changed = sel.value !== value;
+      sel.value = value;
+      syncClienteCombo();
+      setOpen(false);
+      // Same event the native <select> fired, so the existing listener in
+      // app.js (onCapClienteChange: Proyecto cascade + rerender) runs.
+      if (changed) sel.dispatchEvent(new Event('change'));
+    }
+
+    // Focusing lists everything and selects the text, so typing replaces it.
+    input.addEventListener('focus', () => { if (!input.disabled) { input.select(); openList(''); } });
+    input.addEventListener('click', () => { if (box.hidden) openList(''); });
+    input.addEventListener('input', () => openList(input.value));
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (box.hidden) openList('');
+        setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const opts = visibleOptions();
+        // Enter with nothing highlighted picks the only match, if unique.
+        const pick = active >= 0 ? opts[active] : (opts.length === 1 ? opts[0] : null);
+        if (pick) choose(pick.dataset.value);
+      } else if (e.key === 'Escape') {
+        setOpen(false);
+        syncClienteCombo();
+      }
+    });
+    // mousedown (not click) so it lands before the input's blur.
+    box.addEventListener('mousedown', (e) => {
+      const opt = e.target.closest('.combo-option');
+      if (!opt) return;
+      e.preventDefault();
+      choose(opt.dataset.value);
+    });
+    // Leaving the field without picking restores the current selection.
+    input.addEventListener('blur', () => { setOpen(false); syncClienteCombo(); });
+  }
+
   function populateCapFilters(tickets, extraRows) {
     const desdeInput = document.getElementById('filter-cap-desde');
     const hastaInput = document.getElementById('filter-cap-hasta');
@@ -325,6 +426,7 @@
     } else {
       clienteSel.innerHTML = '<option value="all">Sin columna Cliente en la plantilla</option>';
     }
+    syncClienteCombo();
     populateProyectoOptions(tickets, 'all');
 
     const isFirstLoad = !desdeInput.value || !hastaInput.value;
@@ -733,6 +835,7 @@
 
     const clienteSel = document.getElementById('filter-cap-cliente');
     if (!clienteSel.disabled) clienteSel.value = 'all';
+    syncClienteCombo();
     populateProyectoOptions(_capAllTickets, 'all');
     document.getElementById('filter-cap-proyecto').value = 'all';
 
@@ -1559,6 +1662,7 @@
     rerenderCapWithCurrentFilters: rerenderCapWithCurrentFilters,
     clearCapacidadFilters: clearCapacidadFilters,
     wireCapRecursosMultiSelect: wireCapRecursosMultiSelect,
+    wireCapClienteCombobox: wireCapClienteCombobox,
     onCapClienteChange: onCapClienteChange,
     wireDrilldownModal: wireDrilldownModal,
     renderActivos: nivel1.render,
