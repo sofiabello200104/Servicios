@@ -1528,6 +1528,7 @@
   //     and Segundo Nivel's own filters.recursos. Narrows `filtered` before
   //     the kpis/recursosServicios/porCliente/porAccion/porProducto/rows
   //     aggregation, so it affects the whole computed output at once.
+  //   - filters.productos: same semantics, exact match on the ticket's producto.
   // Fecha desde la que el requerimiento está activo en su acción ACTUAL
   // (filtro de fechas de Primer/Segundo Nivel y tarjetas del Dashboard):
   //   REALIZAR                          -> Fecha Soporte Inicial
@@ -1606,11 +1607,17 @@
       ? universe.filter(function (t) { return accionesPermitidas.indexOf(t.accionNorm) !== -1; })
       : universe).map(function (t) { return t.cliente || 'Sin cliente'; }))).sort(function (a, b) { return a.localeCompare(b); }) : [];
 
+    // Same whole-universe rule as clienteOptions (the view's acciones only).
+    var productoOptions = Array.from(new Set((accionesPermitidas
+      ? universe.filter(function (t) { return accionesPermitidas.indexOf(t.accionNorm) !== -1; })
+      : universe).map(function (t) { return t.producto; }))).sort(function (a, b) { return a.localeCompare(b); });
+
     var creacionFrom = filters.fechaCreacionFrom ? asUTCDate(filters.fechaCreacionFrom) : null;
     var creacionTo = filters.fechaCreacionTo ? asUTCDate(filters.fechaCreacionTo) : null;
     var requerimientosFilter = isAllSelector(filters.requerimientos) ? null : filters.requerimientos;
     var recursosFilter = isAllSelector(filters.recursos) ? null : filters.recursos;
     var clientesFilter = isAllSelector(filters.clientes) ? null : filters.clientes;
+    var productosFilter = isAllSelector(filters.productos) ? null : filters.productos;
 
     // Compare by calendar day (both sides truncated to UTC midnight) so a
     // ticket stamped 14:30 on the "hasta" day is still inside the range.
@@ -1626,6 +1633,7 @@
     var filtered = universe.filter(function (t) {
       if (outsideRange(fechaAccionActual(t), creacionFrom, creacionTo)) return false;
       if (clientesFilter && clientesFilter.indexOf(t.cliente || 'Sin cliente') === -1) return false;
+      if (productosFilter && productosFilter.indexOf(t.producto) === -1) return false;
       if (requerimientosFilter && requerimientosFilter.indexOf(t.requerimientoOpcion) === -1) return false;
       if (recursosFilter && recursosFilter.indexOf(recursoDeTicket.get(t)) === -1) return false;
       return true;
@@ -1647,6 +1655,7 @@
       if (requerimientosFilter && requerimientosFilter.indexOf(t.requerimientoOpcion) === -1) return;
       if (recursosFilter && recursosFilter.indexOf(recursoDeTicket.get(t)) === -1) return;
       if (clientesFilter && clientesFilter.indexOf(t.cliente || 'Sin cliente') === -1) return;
+      if (productosFilter && productosFilter.indexOf(t.producto) === -1) return;
       var fa = fechaAccionActual(t);
       if (!fa) return;
       var day = toUTCDateOnly(fa).getTime();
@@ -1739,6 +1748,7 @@
       requerimientoOptions: requerimientoOptions,
       recursoOptions: recursoOptions,
       clienteOptions: clienteOptions,
+      productoOptions: productoOptions,
       fechasFuturas: fechasFuturas,
       rows: rows
     };

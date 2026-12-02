@@ -1853,6 +1853,35 @@ test('buildActivos: el rango de fechas usa la fecha de la acción actual; filtro
   assert.equal(mapper.buildActivos(t, { clientes: ['B'] }, {}).kpis.total, 1);
 });
 
+/* -------- buildActivos: filters.productos -------- */
+
+test('buildActivos filters.productos narrows kpis, charts, rows and the future-dates note; productoOptions stay whole-universe', () => {
+  const rows = [
+    rawActivoTicket({ ID: 1, Producto: 'NOMINA WEB', Accion: 'REALIZAR' }),
+    rawActivoTicket({ ID: 2, Producto: 'NOMINA WEB', Accion: 'CIERRE', Fecha_Entrega_Final: '2026-08-05T00:00:00' }),
+    rawActivoTicket({ ID: 3, Producto: 'CONTABLE', Accion: 'REALIZAR', Fecha_Soporte_Inicial: '2099-01-01T00:00:00' }),
+    rawActivoTicket({ ID: 4, Producto: 'CONTABLE', Accion: 'REVISION DEV', Fecha_DEV_Inicial: '2026-08-06T00:00:00' })
+  ];
+  const t = mapper.normalizeTickets(rows);
+  const opts = { acciones: mapper.ACTIVOS_SERVICIOS_ACCIONES };
+  const all = mapper.buildActivos(t, {}, opts);
+  assert.deepEqual(all.productoOptions, ['CONTABLE', 'NOMINA WEB']);
+  assert.equal(all.rows.length, 3);
+
+  const nomina = mapper.buildActivos(t, { productos: ['NOMINA WEB'] }, opts);
+  assert.equal(nomina.kpis.total, 2);
+  assert.deepEqual(nomina.rows.map((r) => r.id), [1, 2]);
+  assert.deepEqual(nomina.porProducto.map((p) => p.label), ['NOMINA WEB']);
+  assert.equal(nomina.fechasFuturas.futuros, 0);
+  assert.deepEqual(nomina.productoOptions, all.productoOptions);
+
+  // The 2099 ticket belongs to CONTABLE only.
+  assert.equal(mapper.buildActivos(t, { productos: ['CONTABLE'] }, opts).fechasFuturas.futuros, 1);
+  // Empty / ['all'] = no filter.
+  assert.equal(mapper.buildActivos(t, { productos: [] }, opts).rows.length, 3);
+  assert.equal(mapper.buildActivos(t, { productos: ['all'] }, opts).rows.length, 3);
+});
+
 /* ==================== buildAgenda (availability calendar) ==================== */
 
 const utc = (iso) => new Date(iso + 'T00:00:00Z');

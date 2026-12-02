@@ -1289,6 +1289,69 @@
     }
   }
 
+  /* -------- Producto: searchable multiselect (same widget as Cliente) -------- */
+  function readSelectedActProductos() {
+    return Array.from(document.querySelectorAll(`#filter-${P}-producto-list .${P}-producto-opt:checked`)).map((el) => el.value);
+  }
+  function updateActProductoTriggerLabel() {
+    const trigger = document.getElementById(`filter-${P}-producto-trigger`);
+    if (!trigger) return;
+    const checked = readSelectedActProductos();
+    trigger.textContent = !checked.length ? 'Todos los productos' : checked.length === 1 ? checked[0] : checked.length + ' seleccionados';
+  }
+  function renderActProductoOptions(options) {
+    const list = document.getElementById(`filter-${P}-producto-list`);
+    if (!list) return;
+    const checkedBefore = new Set(readSelectedActProductos());
+    list.innerHTML = options.map((o) => (
+      `<label class="multi-select-option"><input type="checkbox" class="${P}-producto-opt" value="` + escapeHtml(o) + '"' +
+      (checkedBefore.has(o) ? ' checked' : '') + ' /> ' + escapeHtml(o) + '</label>'
+    )).join('');
+  }
+  let _actProductoWired = false;
+  function wireActProductoMultiSelect() {
+    if (_actProductoWired) return;
+    _actProductoWired = true;
+    const trigger = document.getElementById(`filter-${P}-producto-trigger`);
+    const panel = document.getElementById(`filter-${P}-producto-panel`);
+    const allCheckbox = document.getElementById(`filter-${P}-producto-all`);
+    const list = document.getElementById(`filter-${P}-producto-list`);
+    const search = document.getElementById(`filter-${P}-producto-search`);
+    if (!trigger || !panel || !allCheckbox || !list) return;
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      panel.hidden = !panel.hidden;
+      trigger.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+    document.addEventListener('click', (e) => {
+      if (!panel.hidden && !panel.contains(e.target) && e.target !== trigger) {
+        panel.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+    allCheckbox.addEventListener('change', () => {
+      if (allCheckbox.checked) list.querySelectorAll(`.${P}-producto-opt`).forEach((el) => { el.checked = false; });
+      updateActProductoTriggerLabel();
+      _actTablePage = 1;
+      rerenderActivosWithCurrentFilters();
+    });
+    list.addEventListener('change', (e) => {
+      if (!e.target.classList.contains(`${P}-producto-opt`)) return;
+      allCheckbox.checked = list.querySelectorAll(`.${P}-producto-opt:checked`).length === 0;
+      updateActProductoTriggerLabel();
+      _actTablePage = 1;
+      rerenderActivosWithCurrentFilters();
+    });
+    if (search) {
+      search.addEventListener('input', () => {
+        const q = search.value.trim().toLowerCase();
+        list.querySelectorAll(`.${P}-producto-opt`).forEach((el) => {
+          el.parentElement.style.display = (!q || el.parentElement.textContent.toLowerCase().indexOf(q) !== -1) ? '' : 'none';
+        });
+      });
+    }
+  }
+
   /* -------- Filters: populate / read -------- */
 
   function populateActivosFilters(tickets) {
@@ -1307,12 +1370,14 @@
     updateActRecursoTriggerLabel();
     renderActClienteOptions(defaults.clienteOptions || []);
     updateActClienteTriggerLabel();
+    renderActProductoOptions(defaults.productoOptions || []);
+    updateActProductoTriggerLabel();
   }
 
   function readActivosFilters() {
     // acciones: the Acción selection also narrows both charts, the table and
     // the summary (the acción KPI cards keep their full counts).
-    const filters = { requerimientos: readSelectedActRequerimientos(), recursos: readSelectedActRecursos(), clientes: readSelectedActClientes(), acciones: _actSelectedAcciones.slice() };
+    const filters = { requerimientos: readSelectedActRequerimientos(), recursos: readSelectedActRecursos(), clientes: readSelectedActClientes(), productos: readSelectedActProductos(), acciones: _actSelectedAcciones.slice() };
     const creacionDesde = document.getElementById(`filter-${P}-creacion-desde`).value;
     const creacionHasta = document.getElementById(`filter-${P}-creacion-hasta`).value;
     if (creacionDesde) filters.fechaCreacionFrom = creacionDesde;
@@ -1505,6 +1570,10 @@
     const cliAllCheckbox = document.getElementById(`filter-${P}-cliente-all`);
     if (cliAllCheckbox) cliAllCheckbox.checked = true;
     updateActClienteTriggerLabel();
+    document.querySelectorAll(`#filter-${P}-producto-list .${P}-producto-opt`).forEach((el) => { el.checked = false; });
+    const proAllCheckbox = document.getElementById(`filter-${P}-producto-all`);
+    if (proAllCheckbox) proAllCheckbox.checked = true;
+    updateActProductoTriggerLabel();
     _actSelectedResource = null;
     _actSelectedAcciones = [];
     _actTablePage = 1;
@@ -1523,6 +1592,7 @@
     wireActRequerimientosMultiSelect();
     wireActRecursoMultiSelect();
     wireActClienteMultiSelect();
+    wireActProductoMultiSelect();
     wireActTablePager();
   }
 

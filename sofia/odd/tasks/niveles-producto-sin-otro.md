@@ -19,7 +19,7 @@
 ## Tasks
 - [x] T1 Primer Nivel without "Otro": drop the fixed team so every linked person
   appears by name in filters, charts and "Resumen por recurso".
-- [ ] T2 Producto filter (multi-select with search, same pattern as Cliente) in
+- [x] T2 Producto filter (multi-select with search, same pattern as Cliente) in
   both modules, applied by `buildActivos` to KPIs, charts, summary and table;
   cleared by Limpiar; tests.
 - [ ] T3 Rename the table column "Activo desde" -> "Fecha" in both modules.
@@ -30,3 +30,4 @@
 ## Progress
 - Branch `feat/niveles-producto-sin-otro` from main @ 1408e4e.
 - T1 done: Primer Nivel cfg now `equipo: null`; all linked people listed by name (Otro branches in render.js are now dormant, mapper `equipo` option kept).
+- T2 done: `filters.productos` + `productoOptions` in buildActivos; Producto multi-select in both modules (index.html + render.js wiring, reset in Limpiar); mapper test added.
