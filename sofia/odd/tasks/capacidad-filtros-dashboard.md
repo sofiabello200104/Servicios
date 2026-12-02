@@ -72,5 +72,10 @@ Tickets por Recurso" chart from Capacidad to the Dashboard central.
   buildDashboardCentral().ticketStats (statsPorRecursoDeTickets); Capacidad render
   code removed; `npm test` 140 pass.
 
+- Native review (assess: medium, 649 lines) granted; lineage
+  review-7ded86786c72a236. Reviewer capture unavailable: the in-process reviewer
+  needs the `claude` CLI on PATH (not found). No review verdict yet.
+
 ## Next step
-Review / delivery decision (all tasks done).
+Make the `claude` CLI available on PATH and rerun the reliability capture, or
+skip the review; then browser check and delivery decision (push/PR user-owned).
