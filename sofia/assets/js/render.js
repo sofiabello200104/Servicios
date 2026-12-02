@@ -721,6 +721,8 @@
 
     renderCapKpis(result, ticketStats);
     renderCapTable(result, filters);
+    // Availability calendar: same filters, same render path (data load, filter change, Limpiar).
+    if (window.SOFIA_CALENDAR) window.SOFIA_CALENDAR.renderCalendarSection(tickets, _capExtraRows, filters);
   }
 
   function rerenderCapWithCurrentFilters() {

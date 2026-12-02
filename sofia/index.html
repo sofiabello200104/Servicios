@@ -265,6 +265,41 @@
           </div>
         </div>
 
+        <!-- Calendario de disponibilidad (assets/js/calendar.js): sigue los filtros de arriba. -->
+        <section id="cap-calendario" class="card p-5 mb-6 card-loading-target" aria-label="Calendario de disponibilidad">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Calendario de disponibilidad</h3>
+              <p class="text-[11px] text-slate-500">Cuándo está libre cada recurso, según los filtros de Capacidad y Rendimiento.</p>
+            </div>
+            <button type="button" id="cap-cal-toggle" class="cal-btn" aria-expanded="true" aria-controls="cap-cal-body-wrap">
+              <svg id="cap-cal-toggle-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              <span id="cap-cal-toggle-label">Colapsar</span>
+            </button>
+          </div>
+          <div id="cap-cal-body-wrap" class="mt-4">
+            <div class="flex flex-wrap items-center gap-3 mb-3">
+              <div class="cal-pills" role="group" aria-label="Vista del calendario">
+                <button type="button" class="cal-pill" data-cal-view="day">Diario</button>
+                <button type="button" class="cal-pill active" data-cal-view="week">Semanal</button>
+                <button type="button" class="cal-pill" data-cal-view="month">Mensual</button>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" id="cap-cal-prev" class="cal-btn" aria-label="Anterior">&lsaquo;</button>
+                <button type="button" id="cap-cal-today" class="cal-btn">Hoy</button>
+                <button type="button" id="cap-cal-next" class="cal-btn" aria-label="Siguiente">&rsaquo;</button>
+              </div>
+              <span id="cap-cal-label" class="text-sm font-semibold text-slate-700"></span>
+              <label class="cal-switch ml-auto">
+                <input type="checkbox" id="cap-cal-free" checked />
+                <span class="cal-switch-track" aria-hidden="true"></span>
+                <span class="text-xs text-slate-600">Mostrar espacios disponibles</span>
+              </label>
+            </div>
+            <div id="cap-cal-body" class="cal-scroll"></div>
+          </div>
+        </section>
+
         <!-- Detalle por recurso: cuadrícula de tarjetas (reemplaza la tabla).
              El <select> conserva el ordenamiento que antes daban las
              cabeceras clicables de la tabla. -->
@@ -672,6 +707,7 @@
 <script src="assets/js/data-sources.js"></script>
 <script src="assets/js/charts.js"></script>
 <script src="assets/js/render.js"></script>
+<script src="assets/js/calendar.js"></script>
 <script src="assets/js/correspondencia.js"></script>
 <script src="assets/js/dashboard.js"></script>
 <script src="assets/js/parametrizacion.js"></script>

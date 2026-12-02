@@ -219,3 +219,25 @@ input[type="date"].filter-select{min-width:150px;}
 /* ===== Estado de carga inicial ===== */
 .loading-spinner{width:40px;height:40px;border-radius:999px;border:4px solid var(--brand-soft);border-top-color:var(--brand);animation:sofia-spin .9s linear infinite;}
 @keyframes sofia-spin{to{transform:rotate(360deg);}}
+
+/* ===== Capacidad: availability calendar ===== */
+.cal-btn{display:inline-flex;align-items:center;gap:6px;background:#F1F5F9;color:#0F172A;font-weight:600;font-size:12px;padding:6px 10px;border-radius:8px;border:none;cursor:pointer;}
+.cal-btn:hover{background:#E2E8F0;}
+.cal-pills{display:inline-flex;background:#F1F5F9;border-radius:999px;padding:3px;}
+.cal-pill{border:none;background:transparent;font-size:12px;font-weight:600;color:#475569;padding:5px 14px;border-radius:999px;cursor:pointer;}
+.cal-pill.active{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(15,23,42,.15);}
+.cal-switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;}
+.cal-switch input{position:absolute;opacity:0;width:0;height:0;}
+.cal-switch-track{width:34px;height:18px;border-radius:999px;background:#CBD5E1;position:relative;transition:background .15s;flex:0 0 auto;}
+.cal-switch-track::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s;}
+.cal-switch input:checked + .cal-switch-track{background:var(--brand);}
+.cal-switch input:checked + .cal-switch-track::after{transform:translateX(16px);}
+.cal-switch input:focus-visible + .cal-switch-track{box-shadow:0 0 0 3px rgba(14,165,233,.3);}
+.cal-scroll{overflow-x:auto;max-width:100%;}
+.cal-empty{font-size:13px;color:#64748B;text-align:center;padding:28px 0;}
+.cal-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11px;color:#64748B;margin-bottom:10px;}
+.cal-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;}
+.cal-dot-busy{background:#0EA5E9;}
+.cal-dot-free{border:1.5px dashed #10B981;background:#ECFDF5;}
+.cal-dot-tramite{background:repeating-linear-gradient(45deg,#E2E8F0,#E2E8F0 2px,#F8FAFC 2px,#F8FAFC 4px);}
+.cal-dot-off{background:#CBD5E1;}

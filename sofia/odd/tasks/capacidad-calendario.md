@@ -43,7 +43,7 @@ they do not show WHEN a resource is free.
   metadata), merged intervals, free slots within schedulable windows, day
   summary (available h, booked h, % use, status badge), non-working/holiday
   detection with configurable extra holidays.
-- [ ] T2 Calendar section shell: card between banner and Detalle por recurso,
+- [x] T2 Calendar section shell: card between banner and Detalle por recurso,
   collapse/expand, Diario/Semanal/Mensual pills, prev/next/today navigation,
   "Mostrar espacios disponibles" switch (on by default), focus date synced to
   Desde/Hasta, reacts to Recursos/Cliente/Proyecto/Limpiar, loading skeleton and
@@ -78,6 +78,7 @@ they do not show WHEN a resource is free.
 ## Progress
 - Branch `feat/capacidad-calendario` from main @ 1dc2c71 (1dc2c71 not pushed yet).
 - T1 done: mapper.js buildAgenda/dayType/mergeIntervals/freeSlots/CAP_EXTRA_HOLIDAYS + 8 tests; npm test 148/148.
+- T2 done: calendar.js shell (pills, nav, free switch, collapse, empty state) wired from renderCapacidad; section in index.html; CSS; npm test 148/148.
 
 ## Next step
-T2.
+T3.
