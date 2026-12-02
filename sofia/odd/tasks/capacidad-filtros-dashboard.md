@@ -30,7 +30,7 @@ Tickets por Recurso" chart from Capacidad to the Dashboard central.
   Jaider David Ramirez Lozada. User can freely tick/untick any resource; "Todos"
   master checkbox toggles all. Update tests and README sections that describe the
   12-person scope.
-- [ ] T2 Recursos multi-select: search input at the top of the panel, real-time,
+- [x] T2 Recursos multi-select: search input at the top of the panel, real-time,
   accent/case-insensitive (same pattern as the existing Primer Nivel recurso
   search).
 - [ ] T3 Cliente filter: replace native `<select>` with a searchable combobox
@@ -63,5 +63,7 @@ Tickets por Recurso" chart from Capacidad to the Dashboard central.
 - T1 done: CAP_DEFAULT_RECURSOS + pickDefaultRecursos; Capacidad lists every
   resource; empty or full selection = no Recursos filter; `npm test` 138 pass.
 
+- T2 done: search box in the Recursos panel using M.textMatchesQuery (tested in T1).
+
 ## Next step
-T2.
+T3.

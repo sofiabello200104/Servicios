@@ -257,6 +257,17 @@
       updateRecursosTriggerLabel();
       rerenderCapWithCurrentFilters();
     });
+
+    // Real-time search over the option labels (accent/case-insensitive). It
+    // only hides options; hidden ones keep their ticked state.
+    const search = document.getElementById('filter-cap-recursos-search');
+    if (search) {
+      search.addEventListener('input', () => {
+        list.querySelectorAll('.cap-recurso-opt').forEach((el) => {
+          el.parentElement.style.display = M.textMatchesQuery(el.value, search.value) ? '' : 'none';
+        });
+      });
+    }
   }
 
   /* -------- Cliente -> Proyecto (dependent single-selects) -------- */
