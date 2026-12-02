@@ -283,10 +283,16 @@ cómputo. No hay calendario de festivos de otros países.
 
 ### Equipo de la vista y gráfica "Programado vs. soporte consumido"
 
-La vista trabaja solo con las 12 personas de `CAP_CARD_RECURSOS`
-(mapper.js). El filtro **Recursos** y el selector de los tacómetros solo
-ofrecen esas personas, y "Todos los recursos" significa ese equipo, así que
-los KPIs, las gráficas y las tarjetas cuentan siempre a las mismas personas.
+La vista ya no se limita a una lista fija: el filtro **Recursos** ofrece el
+100% de los recursos de los datos (sin nombres vacíos ni "Sin dato"), y los
+KPIs, las gráficas y las tarjetas cuentan a los recursos seleccionados.
+
+**Selección por defecto** (carga inicial y botón "Limpiar"): 6 personas,
+definidas en `CAP_DEFAULT_RECURSOS` (mapper.js) y resueltas contra los datos
+con `pickDefaultRecursos` (coincidencia exacta o parcial, sin distinguir
+tildes ni mayúsculas). El usuario puede marcar o desmarcar a cualquiera; el
+checkbox "Todos" marca/desmarca todo, y sin nada marcado (o con todo marcado)
+no se filtra por recurso.
 
 La gráfica **"Programado vs. soporte consumido por recurso"** (reemplazó a
 "Ocupación por recurso") es de barras agrupadas: eje X = recurso, eje Y =
@@ -328,11 +334,9 @@ semáforo no se duplica en `render.js`. Son **cuatro** estados, no tres:
 `Alta Disponibilidad` (azul), `Óptimo` (verde), `Límite` (ámbar) y
 `Saturado` (rojo, >100%).
 
-**Solo se muestran 12 personas**, las de `CAP_CARD_RECURSOS` (mapper.js),
-filtradas con `filterRecursosByList` sin distinguir tildes ni mayúsculas.
-Para agregar o quitar a alguien basta con editar esa lista. El filtro afecta
-solo a las tarjetas: los KPIs y gráficos de Capacidad siguen contando a todo
-el equipo.
+Se muestra **una tarjeta por cada recurso de la selección actual** del filtro
+Recursos (ya no hay lista fija de 12 personas). `CAP_CARD_RECURSOS` (mapper.js)
+solo se conserva para el "Top recursos de Primer Nivel" del Dashboard.
 
 El ordenamiento que antes daban las cabeceras clicables de la tabla ahora
 vive en el `<select>` **"Ordenar por"** (`#cap-cards-sort`), que escribe el

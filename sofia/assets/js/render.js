@@ -167,9 +167,6 @@
   // module state, same pattern as _capAllTickets, so rerenderCapWithCurrentFilters/
   // clearCapacidadFilters/openDrilldownModal don't need it re-passed on every call.
   let _capExtraRows = [];
-  // Capacidad's team: the M.CAP_CARD_RECURSOS people present in the data,
-  // under their canonical buildCapacidad names. Set by populateCapFilters.
-  let _capTeam = [];
 
   function formatHoras(n) { return (Number(n) || 0).toFixed(1); }
   function formatPct(n) { return (Number(n) || 0).toFixed(1); }
@@ -196,20 +193,31 @@
     const trigger = document.getElementById('filter-cap-recursos-trigger');
     if (!trigger) return;
     const checked = readSelectedRecursos();
-    if (!checked.length) trigger.textContent = 'Todos los recursos';
+    if (!checked.length || checked.length === countRecursoOptions()) trigger.textContent = 'Todos los recursos';
     else if (checked.length === 1) trigger.textContent = checked[0];
     else trigger.textContent = checked.length + ' seleccionados';
   }
 
-  // Re-renders the option list, preserving any previously checked names so a
-  // data reload doesn't silently clear the user's selection.
-  function renderRecursosOptions(recursos) {
+  function countRecursoOptions() {
+    return document.querySelectorAll('#filter-cap-recursos-list .cap-recurso-opt').length;
+  }
+
+  // "Todos" mirrors the options: checked only while every one is ticked.
+  function syncRecursosAllCheckbox() {
+    const allCheckbox = document.getElementById('filter-cap-recursos-all');
+    const total = countRecursoOptions();
+    if (allCheckbox) allCheckbox.checked = total > 0 && readSelectedRecursos().length === total;
+  }
+
+  // Re-renders the option list with the `checked` names ticked.
+  function renderRecursosOptions(recursos, checked) {
     const list = document.getElementById('filter-cap-recursos-list');
-    const checkedBefore = new Set(readSelectedRecursos());
+    const ticked = new Set(checked);
     list.innerHTML = recursos.map((r) => (
       '<label class="multi-select-option"><input type="checkbox" class="cap-recurso-opt" value="' + escapeHtml(r) + '"' +
-      (checkedBefore.has(r) ? ' checked' : '') + ' /> ' + escapeHtml(r) + '</label>'
+      (ticked.has(r) ? ' checked' : '') + ' /> ' + escapeHtml(r) + '</label>'
     )).join('');
+    syncRecursosAllCheckbox();
   }
 
   let _capMultiSelectWired = false;
@@ -234,17 +242,18 @@
       }
     });
 
-    // "Todos" checked -> clears every individual selection (means "no filter").
+    // "Todos" ticks (or clears) every option. Nothing ticked reads as no
+    // Recursos filter, i.e. every resource, same as everything ticked.
     allCheckbox.addEventListener('change', () => {
-      if (allCheckbox.checked) list.querySelectorAll('.cap-recurso-opt').forEach((el) => { el.checked = false; });
+      list.querySelectorAll('.cap-recurso-opt').forEach((el) => { el.checked = allCheckbox.checked; });
       updateRecursosTriggerLabel();
       rerenderCapWithCurrentFilters();
     });
 
-    // Any individual pick unchecks "Todos"; unchecking the last one re-checks it.
+    // "Todos" follows the individual picks.
     list.addEventListener('change', (e) => {
       if (!e.target.classList.contains('cap-recurso-opt')) return;
-      allCheckbox.checked = list.querySelectorAll('.cap-recurso-opt:checked').length === 0;
+      syncRecursosAllCheckbox();
       updateRecursosTriggerLabel();
       rerenderCapWithCurrentFilters();
     });
@@ -279,17 +288,20 @@
     const clienteSel = document.getElementById('filter-cap-cliente');
     const clienteHelp = document.getElementById('filter-cap-cliente-help');
 
-    // Team = buildCapacidad's own resource names (already without "Sin dato"
-    // and with accent/casing variants fused across the 5 sources), narrowed
-    // to M.CAP_CARD_RECURSOS. Using the canonical names means every option
-    // matches a team key exactly when passed back as filters.recursos.
+    // Options = every resource buildCapacidad knows (already without "Sin
+    // dato" and with accent/casing variants fused across the 5 sources). Using
+    // the canonical names means every option matches a team key exactly when
+    // passed back as filters.recursos.
     const defaults = M.buildCapacidad(tickets, {}, extraRows);
     const recursos = defaults.porRecurso
       .map((r) => r.recurso)
-      .filter((r) => M.isRecursoInList(r, M.CAP_CARD_RECURSOS))
-      .sort();
-    _capTeam = recursos;
-    renderRecursosOptions(recursos);
+      .filter((r) => r && r.trim())
+      .sort((a, b) => a.localeCompare(b, 'es'));
+    // First load -> the default people; a data reload keeps the current picks.
+    const keep = countRecursoOptions() > 0
+      ? readSelectedRecursos()
+      : M.pickDefaultRecursos(recursos, M.CAP_DEFAULT_RECURSOS);
+    renderRecursosOptions(recursos, keep);
     updateRecursosTriggerLabel();
 
     const hasCliente = M.hasClienteColumn(tickets);
@@ -312,16 +324,16 @@
   }
 
   function readCapFilters() {
-    // Nothing ticked = "Todos los recursos" = the whole Capacidad team
-    // (_capTeam), not every person in the feed -- so KPIs, charts and cards
-    // all count the same people the filter offers.
+    // Nothing ticked or everything ticked = "Todos los recursos" = no
+    // Recursos filter (an empty list is the "all" selector downstream).
     const selected = readSelectedRecursos();
+    const pick = selected.length === countRecursoOptions() ? [] : selected;
     return {
       from: document.getElementById('filter-cap-desde').value,
       to: document.getElementById('filter-cap-hasta').value,
-      recursos: selected.length ? selected : _capTeam.slice(),
-      // Explicit pick only (empty = nobody ticked); used by the CountAll KPI.
-      recursosSeleccion: selected,
+      recursos: pick,
+      // Narrowing pick only (empty = everyone); used by the CountAll KPI.
+      recursosSeleccion: pick,
       cliente: document.getElementById('filter-cap-cliente').value,
       proyecto: document.getElementById('filter-cap-proyecto').value
     };
@@ -650,10 +662,8 @@
   function renderCapCards() {
     const grid = document.getElementById('cap-cards-grid');
     if (!grid) return;
-    // Only the people in M.CAP_CARD_RECURSOS get a card; the rest of the
-    // view (KPIs, charts) keeps the whole team.
-    const shown = M.filterRecursosByList(_capLastPorRecurso, M.CAP_CARD_RECURSOS);
-    const sorted = sortCapRows(shown, _capSortState.key, _capSortState.dir);
+    // One card per resource in the current selection.
+    const sorted = sortCapRows(_capLastPorRecurso, _capSortState.key, _capSortState.dir);
     if (!sorted.length) {
       grid.innerHTML = '<p class="cap-cards-empty">Sin recursos para los filtros seleccionados.</p>';
       return;
@@ -703,9 +713,11 @@
   function clearCapacidadFilters() {
     if (!_capAllTickets.length) return;
 
-    document.querySelectorAll('#filter-cap-recursos-list .cap-recurso-opt').forEach((el) => { el.checked = false; });
-    const allCheckbox = document.getElementById('filter-cap-recursos-all');
-    if (allCheckbox) allCheckbox.checked = true;
+    // Back to the default people, not to "Todos".
+    const opts = Array.from(document.querySelectorAll('#filter-cap-recursos-list .cap-recurso-opt'));
+    const defaultSet = new Set(M.pickDefaultRecursos(opts.map((el) => el.value), M.CAP_DEFAULT_RECURSOS));
+    opts.forEach((el) => { el.checked = defaultSet.has(el.value); });
+    syncRecursosAllCheckbox();
     updateRecursosTriggerLabel();
 
     const clienteSel = document.getElementById('filter-cap-cliente');

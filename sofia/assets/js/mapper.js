@@ -228,10 +228,9 @@
     return stripDiacritics(titleCasedName).toLowerCase();
   }
 
-  // Capacidad y Rendimiento's team (user list, 2026-10-02). Defines the whole
-  // view: the Recursos filter only offers these people,
-  // "Todos los recursos" means these people (so KPIs, charts and cards all
-  // count the same set), and the resource cards show only them.
+  // Team list (user list, 2026-10-02). No longer restricts Capacidad y
+  // Rendimiento (its Recursos filter offers every resource); it still scopes
+  // the Dashboard central's "Top recursos de Primer Nivel".
   var CAP_CARD_RECURSOS = [
     'Marlon Hernando Serna Loaiza',
     'Lina María Peralta Montealegre',
@@ -265,6 +264,40 @@
     if (!Array.isArray(allowList) || !allowList.length) return true;
     var key = recursoGroupKey(toTitleCase(name));
     return allowList.some(function (n) { return recursoGroupKey(toTitleCase(n)) === key; });
+  }
+
+  // Capacidad's default Recursos selection (initial load and "Limpiar"). The
+  // user can tick/untick any resource afterwards.
+  var CAP_DEFAULT_RECURSOS = [
+    'Lina María Peralta Montealegre',
+    'Xiomara Lizeth Naranjo Pascuas',
+    'Edwin Yitzjak Campos Pisso',
+    'Marlon Hernando Serna Loaiza',
+    'Jaiber Mauricio Torrente Quintero',
+    'Jaider David Ramirez Lozada'
+  ];
+
+  // Lower-cased, accent-free, single-spaced text: the common key for every
+  // accent/case-insensitive comparison and search in the filters.
+  function normalizeSearchText(s) {
+    return stripDiacritics(s).toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+
+  // True when `query` is empty or a substring of `text`, ignoring accents and case.
+  function textMatchesQuery(text, query) {
+    var q = normalizeSearchText(query);
+    return !q || normalizeSearchText(text).indexOf(q) !== -1;
+  }
+
+  // Picks the names that match a default entry exactly or partially (one
+  // contains the other), ignoring accents and case. Empty names never match.
+  function pickDefaultRecursos(names, defaults) {
+    names = Array.isArray(names) ? names : [];
+    var keys = (Array.isArray(defaults) ? defaults : []).map(normalizeSearchText).filter(Boolean);
+    return names.filter(function (name) {
+      var k = normalizeSearchText(name);
+      return k && keys.some(function (d) { return k === d || k.indexOf(d) !== -1 || d.indexOf(k) !== -1; });
+    });
   }
 
   // Per-row Title Case only merges pure case differences ("PAOLA X" vs
@@ -1852,6 +1885,10 @@
     toTitleCase: toTitleCase,
     initialsFromName: initialsFromName,
     CAP_CARD_RECURSOS: CAP_CARD_RECURSOS,
+    CAP_DEFAULT_RECURSOS: CAP_DEFAULT_RECURSOS,
+    normalizeSearchText: normalizeSearchText,
+    textMatchesQuery: textMatchesQuery,
+    pickDefaultRecursos: pickDefaultRecursos,
     filterRecursosByList: filterRecursosByList,
     isRecursoInList: isRecursoInList,
     normalizeRecurso: normalizeRecurso,

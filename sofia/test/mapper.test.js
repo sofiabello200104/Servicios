@@ -126,6 +126,46 @@ test('CAP_CARD_RECURSOS: all 12 listed people match a resource in data/sample-ti
   assert.equal(shown.length, 12);
 });
 
+test('pickDefaultRecursos matches exact and partial names, ignoring accents and case', () => {
+  const names = [
+    'Lina Maria Peralta Montealegre', // sin tilde en el feed
+    'XIOMARA LIZETH NARANJO PASCUAS',
+    'Edwin Yitzjak', // parcial: contenido en el nombre por defecto
+    'Marlon Hernando Serna Loaiza',
+    'Alguien Mas Sin Relacion',
+    '',
+    null
+  ];
+  assert.deepEqual(
+    mapper.pickDefaultRecursos(names, mapper.CAP_DEFAULT_RECURSOS),
+    ['Lina Maria Peralta Montealegre', 'XIOMARA LIZETH NARANJO PASCUAS', 'Edwin Yitzjak', 'Marlon Hernando Serna Loaiza']
+  );
+  assert.equal(mapper.CAP_DEFAULT_RECURSOS.length, 6);
+  assert.deepEqual(mapper.pickDefaultRecursos(names, []), []);
+});
+
+test('CAP_DEFAULT_RECURSOS: all 6 default people match a resource in data/sample-tickets.json', () => {
+  const tickets = mapper.normalizeTickets(require(path.join('..', 'data', 'sample-tickets.json')));
+  const names = mapper.buildCapacidad(tickets, {}, []).porRecurso.map((r) => r.recurso);
+  assert.equal(mapper.pickDefaultRecursos(names, mapper.CAP_DEFAULT_RECURSOS).length, 6);
+});
+
+test('buildCapacidad with an empty recursos list covers every resource (no hardcoded subset)', () => {
+  const tickets = mapper.normalizeTickets(require(path.join('..', 'data', 'sample-tickets.json')));
+  const all = mapper.buildCapacidad(tickets, { recursos: [] }, []).porRecurso;
+  const names = mapper.buildCapacidad(tickets, {}, []).porRecurso.map((r) => r.recurso);
+  assert.equal(all.length, names.length);
+  assert.ok(all.every((r) => r.recurso && r.recurso !== 'Sin dato'));
+});
+
+test('textMatchesQuery is accent/case-insensitive and treats an empty query as a match', () => {
+  assert.equal(mapper.textMatchesQuery('Lina María Peralta', 'maria'), true);
+  assert.equal(mapper.textMatchesQuery('Lina Maria Peralta', 'MARÍA pera'), true);
+  assert.equal(mapper.textMatchesQuery('Lina María Peralta', 'xyz'), false);
+  assert.equal(mapper.textMatchesQuery('Lina María Peralta', '   '), true);
+  assert.equal(mapper.textMatchesQuery(null, 'a'), false);
+});
+
 /* ==================== Priority grouping ==================== */
 
 test('groupPrioridad groups by leading number+word', () => {
