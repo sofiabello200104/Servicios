@@ -1073,6 +1073,172 @@
     };
   }
 
+  /* ==================== Availability calendar (buildAgenda) ====================
+     Per resource / per day view of WHEN each resource is busy or free, built
+     from the same business rules as buildCapacidad (JORNADA, trámite franjas,
+     Colombian holidays, ticket blocks 1 & 3, extra-source rows). */
+
+  // Schedulable windows (decimal hours): Mon-Fri 08:00-12:00 and 14:00-17:00
+  // = 7 h. Everything else (12:00-14:00 lunch + trámite, 17:00+) is not
+  // offered as "Espacio disponible".
+  var AGENDA_VENTANAS = [{ inicio: 8, fin: 12 }, { inicio: 14, fin: 17 }];
+
+  // Company-specific non-working dates (ISO 'YYYY-MM-DD') on top of the
+  // Colombian public holidays. Empty by default; push dates here to extend.
+  var CAP_EXTRA_HOLIDAYS = [];
+
+  // dayType(date, extraHolidays) -> 'laboral' | 'finDeSemana' | 'festivo'
+  function dayType(date, extraHolidays) {
+    var d = asUTCDate(date);
+    if (!d) return null;
+    var dow = d.getUTCDay();
+    if (dow === 0 || dow === 6) return 'finDeSemana';
+    var iso = isoDate(d);
+    var extra = extraHolidays || CAP_EXTRA_HOLIDAYS;
+    if (colombianHolidays(d.getUTCFullYear()).has(iso) || extra.indexOf(iso) !== -1) return 'festivo';
+    return 'laboral';
+  }
+
+  // Union of [start, end] intervals (sorted; overlapping/adjacent ones merged)
+  // so duplicated blocks (e.g. block 1 and block 3 with the same interval)
+  // are never double-subtracted.
+  function mergeIntervals(list) {
+    var sorted = list.filter(function (i) { return i && i[1] > i[0]; })
+      .map(function (i) { return [i[0], i[1]]; })
+      .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var out = [];
+    sorted.forEach(function (i) {
+      var last = out[out.length - 1];
+      if (last && i[0] <= last[1]) last[1] = Math.max(last[1], i[1]);
+      else out.push(i);
+    });
+    return out;
+  }
+
+  // freeSlots(merged busy intervals) -> gaps inside AGENDA_VENTANAS.
+  function freeSlots(busy) {
+    var free = [];
+    AGENDA_VENTANAS.forEach(function (w) {
+      var cursor = w.inicio;
+      busy.forEach(function (b) {
+        if (b[1] <= cursor || b[0] >= w.fin) return;
+        if (b[0] > cursor) free.push({ start: cursor, end: b[0], hours: round4(b[0] - cursor) });
+        cursor = Math.max(cursor, b[1]);
+      });
+      if (cursor < w.fin) free.push({ start: cursor, end: w.fin, hours: round4(w.fin - cursor) });
+    });
+    return free;
+  }
+
+  function sumIntervals(list) {
+    return round4(list.reduce(function (s, i) { return s + (i[1] - i[0]); }, 0));
+  }
+
+  // buildAgenda(tickets, filters, extraRows, opts): filters = { recursos,
+  // cliente, proyecto, from, to } (same shape as buildCapacidad). opts =
+  // { from, to, extraHolidays } overrides the range (the calendar's visible
+  // range, which can differ from the top filters). Recursos narrows the team;
+  // Cliente/Proyecto never remove resources or blocks -- they only set
+  // `matchesFilter` (other clients' and extra-source blocks stay busy time).
+  // Returns { from, to, days: ['YYYY-MM-DD'...], recursos: [{ recurso,
+  // days: { iso: day } }] }. Per day: tipo, blocks (each with start/end/hours/
+  // cliente/proyecto/ticketId/actividad/fuente/matchesFilter), busy (merged),
+  // free slots, capacidad, bookedHours, availableHours, pct and status.
+  function buildAgenda(tickets, filters, extraRows, opts) {
+    filters = filters || {};
+    opts = opts || {};
+    tickets = Array.isArray(tickets) ? tickets : [];
+    extraRows = Array.isArray(extraRows) ? extraRows : [];
+    var from = asUTCDate(opts.from || filters.from);
+    var to = asUTCDate(opts.to || filters.to);
+    if (!from || !to || from.getTime() > to.getTime()) return { from: null, to: null, days: [], recursos: [] };
+    var extraHolidays = opts.extraHolidays || CAP_EXTRA_HOLIDAYS;
+
+    var resolveExtra = buildExtraSourcesResolver(tickets, extraRows);
+    function teamName(raw) { return resolveExtra ? resolveExtra(raw) : raw; }
+    function proyectoLabel(raw) { return raw && raw !== 'Sin dato' ? raw : 'Sin proyecto'; }
+    var clienteSet = !!(filters.cliente && filters.cliente !== 'all');
+    var proyectoSet = !!(filters.proyecto && filters.proyecto !== 'all');
+    var anyFilter = clienteSet || proyectoSet;
+
+    var teamSet = {};
+    tickets.forEach(function (t) {
+      var n = teamName(t.recursoSoporte);
+      if (n && n !== 'Sin dato') teamSet[n] = true;
+    });
+    extraRows.forEach(function (r) {
+      var n = teamName(r.recurso);
+      if (n && n !== 'Sin dato') teamSet[n] = true;
+    });
+    var team = Object.keys(teamSet).sort();
+    if (!isAllSelector(filters.recursos)) team = filters.recursos.filter(function (r) { return teamSet[r]; });
+    var blocksByRecurso = {};
+    team.forEach(function (r) { blocksByRecurso[r] = []; });
+
+    function pushBlock(recurso, date, start, end, meta) {
+      if (!blocksByRecurso[recurso] || !date || start == null || end == null || !(end > start)) return;
+      var d = asUTCDate(date);
+      if (!d || d.getTime() < from.getTime() || d.getTime() > to.getTime()) return;
+      meta.date = isoDate(d); meta.start = start; meta.end = end; meta.hours = round4(end - start);
+      blocksByRecurso[recurso].push(meta);
+    }
+
+    tickets.forEach(function (t) {
+      if (!t.recursoSoporte || t.recursoSoporte === 'Sin dato') return;
+      var recurso = teamName(t.recursoSoporte);
+      var proyecto = proyectoLabel(t.proyecto);
+      var matches = (!clienteSet || t.cliente === filters.cliente) &&
+        (!proyectoSet || proyecto === proyectoLabel(filters.proyecto));
+      ticketHours(t).blocks.forEach(function (b) {
+        pushBlock(recurso, b.date, b.start, b.end, {
+          cliente: t.cliente || null, proyecto: proyecto, ticketId: t.id != null ? t.id : null,
+          actividad: t.producto || null, fuente: 'Ticket', matchesFilter: matches
+        });
+      });
+    });
+    extraRows.forEach(function (r) {
+      if (!r.recurso || r.recurso === 'Sin dato') return;
+      pushBlock(teamName(r.recurso), r.fecha, r.horaInicio, r.horaFin, {
+        cliente: null, proyecto: 'Sin proyecto', ticketId: null,
+        actividad: r.fuente || null, fuente: r.fuente || 'Otra fuente', matchesFilter: !anyFilter
+      });
+    });
+
+    var days = [];
+    for (var cur = new Date(from.getTime()); cur.getTime() <= to.getTime(); cur.setUTCDate(cur.getUTCDate() + 1)) {
+      days.push(isoDate(cur));
+    }
+
+    var recursos = team.map(function (recurso) {
+      var byDay = {};
+      blocksByRecurso[recurso].forEach(function (b) { (byDay[b.date] = byDay[b.date] || []).push(b); });
+      var daysOut = {};
+      days.forEach(function (iso) {
+        var tipo = dayType(iso, extraHolidays);
+        var laboral = tipo === 'laboral';
+        var blocks = (byDay[iso] || []).slice().sort(function (a, b) { return a.start - b.start || a.end - b.end; });
+        var busy = mergeIntervals(blocks.map(function (b) { return [b.start, b.end]; }));
+        var free = laboral ? freeSlots(busy) : [];
+        var booked = sumIntervals(busy);
+        // Same rule as buildCapacidad: hours booked inside the franjas de
+        // trámite extend that day's capacity.
+        var tramite = laboral ? busy.reduce(function (s, i) { return s + tramiteOverlapHours(iso, i[0], i[1]); }, 0) : 0;
+        var capacidad = laboral ? round4(JORNADA.lunesAJueves.capacidadNetaAgendableHoras + tramite) : 0;
+        var available = round4(free.reduce(function (s, f) { return s + f.hours; }, 0));
+        var pct = capacidad > 0 ? round4(booked / capacidad * 100) : 0;
+        var estado = capacityStatus(pct);
+        daysOut[iso] = {
+          date: iso, tipo: tipo, blocks: blocks, busy: busy, free: free,
+          capacidad: capacidad, bookedHours: booked, availableHours: available, pct: pct,
+          estado: estado.estado, color: estado.color, badgeClass: estado.badgeClass
+        };
+      });
+      return { recurso: recurso, days: daysOut };
+    });
+
+    return { from: isoDate(from), to: isoDate(to), days: days, recursos: recursos };
+  }
+
   // buildTicketStatsPorRecurso(tickets, filters): ticket count ("Recuento de
   // ID") and average minutes ("Promedio de Minutos") per resource, for the
   // "Promedio en minutos y Recuento de Tickets por Recurso" chart and the
@@ -1953,6 +2119,12 @@
     periodCapacity: periodCapacity,
     capacityStatus: capacityStatus,
     buildCapacidad: buildCapacidad,
+    AGENDA_VENTANAS: AGENDA_VENTANAS,
+    CAP_EXTRA_HOLIDAYS: CAP_EXTRA_HOLIDAYS,
+    dayType: dayType,
+    mergeIntervals: mergeIntervals,
+    freeSlots: freeSlots,
+    buildAgenda: buildAgenda,
     buildTicketStatsPorRecurso: buildTicketStatsPorRecurso,
     statsPorRecursoDeTickets: statsPorRecursoDeTickets,
     RECURSO_OTRO: RECURSO_OTRO,

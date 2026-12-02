@@ -1852,3 +1852,110 @@ test('buildActivos: el rango de fechas usa la fecha de la acción actual; filtro
   assert.deepEqual(mapper.buildActivos(t, {}, {}).clienteOptions, ['A', 'B']);
   assert.equal(mapper.buildActivos(t, { clientes: ['B'] }, {}).kpis.total, 1);
 });
+
+/* ==================== buildAgenda (availability calendar) ==================== */
+
+const utc = (iso) => new Date(iso + 'T00:00:00Z');
+const round4 = (n) => Math.round((n + Number.EPSILON) * 10000) / 10000;
+function agendaTicket(extra) {
+  return Object.assign({
+    id: 1, recursoSoporte: 'Ana Ruiz', cliente: 'A', proyecto: 'P1', producto: 'Prod',
+    fechaBloque1: utc('2026-12-01'), horaCalInicial: null, horaCalFinal: null,
+    fechaBloque3: null, horaCalInicial3: null, horaCalFinal3: null
+  }, extra);
+}
+const agendaOpts = { from: '2026-12-01', to: '2026-12-01' };
+
+test('buildAgenda computes free slots inside the 08-12 / 14-17 windows', () => {
+  const t = agendaTicket({ horaCalInicial: '09:00', horaCalFinal: '10:00' });
+  const day = mapper.buildAgenda([t], {}, [], agendaOpts).recursos[0].days['2026-12-01'];
+  assert.equal(day.tipo, 'laboral');
+  assert.deepEqual(day.free.map((f) => [f.start, f.end]), [[8, 9], [10, 12], [14, 17]]);
+  assert.equal(day.bookedHours, 1);
+  assert.equal(day.availableHours, 6);
+  assert.equal(day.pct, round4(1 / 7 * 100));
+});
+
+test('buildAgenda merges duplicated block 1 / block 3 so time is not double-subtracted', () => {
+  const t = agendaTicket({
+    horaCalInicial: '09:00', horaCalFinal: '11:00',
+    fechaBloque3: utc('2026-12-01'), horaCalInicial3: '09:00', horaCalFinal3: '11:00'
+  });
+  const day = mapper.buildAgenda([t], {}, [], agendaOpts).recursos[0].days['2026-12-01'];
+  assert.equal(day.blocks.length, 2); // both activities still listed
+  assert.deepEqual(day.busy, [[9, 11]]);
+  assert.equal(day.bookedHours, 2);
+  assert.equal(day.availableHours, 5);
+});
+
+test('buildAgenda: weekends and Colombian holidays have 0 available hours', () => {
+  const t = agendaTicket({ horaCalInicial: '09:00', horaCalFinal: '10:00' });
+  const d = mapper.buildAgenda([t], {}, [], { from: '2026-12-05', to: '2026-12-08' }).recursos[0].days;
+  assert.equal(d['2026-12-05'].tipo, 'finDeSemana');
+  assert.equal(d['2026-12-07'].tipo, 'laboral');
+  assert.equal(d['2026-12-08'].tipo, 'festivo'); // Inmaculada Concepción
+  assert.equal(d['2026-12-08'].availableHours, 0);
+  assert.deepEqual(d['2026-12-08'].free, []);
+  assert.equal(d['2026-12-05'].availableHours, 0);
+  assert.equal(mapper.dayType('2026-12-25'), 'festivo');
+});
+
+test('buildAgenda honours the configurable extra-holiday list', () => {
+  assert.deepEqual(mapper.CAP_EXTRA_HOLIDAYS, []);
+  const a = mapper.buildAgenda([agendaTicket({ horaCalInicial: '09:00', horaCalFinal: '10:00' })], {}, [],
+    { from: '2026-12-02', to: '2026-12-02', extraHolidays: ['2026-12-02'] });
+  const day = a.recursos[0].days['2026-12-02'];
+  assert.equal(day.tipo, 'festivo');
+  assert.equal(day.availableHours, 0);
+});
+
+test('buildAgenda: a block inside a trámite franja counts as busy and extends capacity', () => {
+  const t = agendaTicket({ horaCalInicial: '17:00', horaCalFinal: '17:30' }); // Tuesday
+  const day = mapper.buildAgenda([t], {}, [], agendaOpts).recursos[0].days['2026-12-01'];
+  assert.deepEqual(day.busy, [[17, 17.5]]);
+  assert.equal(day.bookedHours, 0.5);
+  assert.equal(day.capacidad, 7.5);
+  assert.equal(day.availableHours, 7); // schedulable windows untouched
+});
+
+test('buildAgenda skips null dates/times and keeps the resource row', () => {
+  const tickets = [
+    agendaTicket({ fechaBloque1: null, horaCalInicial: '09:00', horaCalFinal: '10:00' }),
+    agendaTicket({ horaCalInicial: null, horaCalFinal: null }),
+    agendaTicket({ horaCalInicial: '10:00', horaCalFinal: '09:00' })
+  ];
+  const a = mapper.buildAgenda(tickets, {}, [], agendaOpts);
+  assert.equal(a.recursos.length, 1);
+  const day = a.recursos[0].days['2026-12-01'];
+  assert.deepEqual(day.blocks, []);
+  assert.equal(day.availableHours, 7);
+  assert.deepEqual(mapper.buildAgenda([], {}, [], { from: null, to: null }).days, []);
+});
+
+test('buildAgenda: Cliente/Proyecto only set matchesFilter; other blocks and extra sources stay busy', () => {
+  const tickets = [
+    agendaTicket({ id: 1, cliente: 'A', proyecto: 'P1', horaCalInicial: '08:00', horaCalFinal: '09:00' }),
+    agendaTicket({ id: 2, cliente: 'B', proyecto: 'P2', horaCalInicial: '09:00', horaCalFinal: '10:00' })
+  ];
+  const extra = [{ recurso: 'Ana Ruiz', fecha: utc('2026-12-01'), horas: 1, horaInicio: 10, horaFin: 11, fuente: 'Tarea' }];
+  const a = mapper.buildAgenda(tickets, { cliente: 'A', proyecto: 'all' }, extra, agendaOpts);
+  assert.equal(a.recursos.length, 1);
+  const day = a.recursos[0].days['2026-12-01'];
+  assert.deepEqual(day.blocks.map((b) => [b.ticketId, b.matchesFilter]), [[1, true], [2, false], [null, false]]);
+  assert.equal(day.bookedHours, 3);
+  assert.equal(day.availableHours, 4);
+  const noFilter = mapper.buildAgenda(tickets, {}, extra, agendaOpts).recursos[0].days['2026-12-01'];
+  assert.ok(noFilter.blocks.every((b) => b.matchesFilter));
+});
+
+test('buildAgenda: the Recursos filter narrows the team and extra rows resolve accent variants', () => {
+  const tickets = [agendaTicket({ recursoSoporte: 'Juan Pérez', horaCalInicial: '08:00', horaCalFinal: '09:00' }),
+    agendaTicket({ recursoSoporte: 'Ana Ruiz' })];
+  const extra = [{ recurso: 'Juan Perez', fecha: utc('2026-12-01'), horas: 1, horaInicio: 9, horaFin: 10, fuente: 'Tarea' }];
+  const all = mapper.buildAgenda(tickets, {}, extra, agendaOpts);
+  assert.equal(all.recursos.length, 2); // accent variants fuse into one resource
+  const juan = all.recursos[1].recurso;
+  const only = mapper.buildAgenda(tickets, { recursos: [juan] }, extra, agendaOpts);
+  assert.deepEqual(only.recursos.map((r) => r.recurso), [juan]);
+  assert.equal(only.recursos[0].days['2026-12-01'].bookedHours, 2);
+});
