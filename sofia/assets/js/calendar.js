@@ -189,8 +189,79 @@
     }).join('');
     return '<div class="cal-day">' + axis + rows + '</div>';
   }
-  function renderWeekView(agenda) { return '<p class="text-xs text-slate-500">Vista semanal en construcción.</p>'; }
-  function renderMonthView(agenda) { return '<p class="text-xs text-slate-500">Vista mensual en construcción.</p>'; }
+  /* ---------- Week view (T4) ---------- */
+
+  function weekCellHtml(day) {
+    if (day.tipo !== 'laboral') {
+      return '<div class="cal-cell cal-cell-off"><span class="cal-pill-status cal-pill-off">' + dayTypeLabel(day.tipo) + '</span></div>';
+    }
+    const title = tip([
+      shortDate(day.date) + ' · ' + day.estado,
+      'Ocupado: ' + fmtDur(day.bookedHours) + ' de ' + fmtDur(day.capacidad) + ' (' + Math.round(day.pct) + '%)',
+      'Disponible: ' + fmtDur(day.availableHours),
+      day.free.length ? 'Libre: ' + day.free.map((s) => fmtRange(s.start, s.end)).join(', ') : ''
+    ]);
+    let html = '<button type="button" class="cal-cell cal-cell-btn" data-cal-date="' + day.date + '" title="' + title + '">' +
+      '<span class="cal-pill-status ' + escapeHtml(day.badgeClass) + '">' + fmtDur(day.bookedHours) + ' ocup.' +
+      (state.showFree ? ' · ' + fmtDur(day.availableHours) + ' libres' : '') + '</span>';
+    if (state.showFree && day.free.length) {
+      const shown = day.free.slice(0, 2).map((s) => '<span>' + fmtRange(s.start, s.end) + '</span>').join('');
+      html += '<span class="cal-cell-free">' + shown + (day.free.length > 2 ? '<span>+' + (day.free.length - 2) + ' más</span>' : '') + '</span>';
+    }
+    return html + '</button>';
+  }
+
+  function renderWeekView(agenda) {
+    const cols = 'grid-template-columns:190px repeat(' + agenda.days.length + ',minmax(120px,1fr));';
+    let html = '<div class="cal-week" style="' + cols + '">';
+    html += '<div class="cal-wk-head cal-wk-head-first">Recurso</div>';
+    agenda.days.forEach((iso) => {
+      const type = M.dayType(iso);
+      html += '<div class="cal-wk-head' + (type !== 'laboral' ? ' cal-wk-head-off' : '') + '">' + DOW_SHORT[dow(iso)] + ' ' + dayNum(iso) + '</div>';
+    });
+    agenda.recursos.forEach((r) => {
+      const first = r.days[agenda.days[0]];
+      html += '<div class="cal-wk-name">' + resourceCell(r.recurso, first.color) + '</div>';
+      agenda.days.forEach((iso) => { html += '<div class="cal-wk-cell">' + weekCellHtml(r.days[iso]) + '</div>'; });
+    });
+    return html + '</div>';
+  }
+
+  /* ---------- Month view (T4) ---------- */
+
+  function monthCellHtml(iso, agenda) {
+    const tipo = M.dayType(iso);
+    const head = '<span class="cal-mo-num">' + dayNum(iso) + '</span>';
+    if (tipo !== 'laboral') {
+      return '<div class="cal-mo-cell cal-mo-off">' + head + '<span class="cal-mo-tag">' + dayTypeLabel(tipo) + '</span></div>';
+    }
+    let booked = 0, cap = 0, avail = 0, freeCount = 0;
+    agenda.recursos.forEach((r) => {
+      const d = r.days[iso];
+      booked += d.bookedHours; cap += d.capacidad; avail += d.availableHours;
+      if (d.availableHours > 0) freeCount++;
+    });
+    const pct = cap > 0 ? booked / cap * 100 : 0;
+    const st = M.capacityStatus(pct);
+    const title = tip([
+      shortDate(iso) + ' · ' + st.estado,
+      'Equipo: ' + fmtDur(booked) + ' ocupadas de ' + fmtDur(cap) + ' (' + Math.round(pct) + '%)',
+      'Disponible: ' + fmtDur(avail)
+    ]);
+    return '<button type="button" class="cal-mo-cell cal-mo-btn" data-cal-date="' + iso + '" title="' + title + '">' + head +
+      '<span class="cal-pill-status ' + escapeHtml(st.badgeClass) + '">' + Math.round(pct) + '% uso</span>' +
+      (state.showFree ? '<span class="cal-mo-free">' + freeCount + ' recursos libres · ' + fmtDur(avail) + ' disp.</span>' : '') +
+      '</button>';
+  }
+
+  function renderMonthView(agenda) {
+    let html = '<div class="cal-month">';
+    ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].forEach((d) => { html += '<div class="cal-wk-head">' + d + '</div>'; });
+    const pad = (dow(agenda.days[0]) + 6) % 7; // Monday-first offset
+    for (let i = 0; i < pad; i++) html += '<div class="cal-mo-cell cal-mo-empty"></div>';
+    agenda.days.forEach((iso) => { html += monthCellHtml(iso, agenda); });
+    return html + '</div>';
+  }
 
   /* ---------- section shell ---------- */
 
