@@ -1395,7 +1395,7 @@
      the first paginated table in the app -- a small local page-index module
      variable + slice + Prev/Next, not a generic/reusable component. */
 
-  const ACT_TABLE_COLUMNS = ['ID', 'Recurso', 'Cliente', 'Producto', 'Accion', 'Activo desde', 'Asunto'];
+  const ACT_TABLE_COLUMNS = ['ID', 'Recurso', 'Cliente', 'Producto', 'Accion', 'Fecha', 'Asunto'];
   const ACT_TABLE_PAGE_SIZE = 10;
   let _actTablePage = 1;
 

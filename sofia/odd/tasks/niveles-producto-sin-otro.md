@@ -22,7 +22,7 @@
 - [x] T2 Producto filter (multi-select with search, same pattern as Cliente) in
   both modules, applied by `buildActivos` to KPIs, charts, summary and table;
   cleared by Limpiar; tests.
-- [ ] T3 Rename the table column "Activo desde" -> "Fecha" in both modules.
+- [x] T3 Rename the table column "Activo desde" -> "Fecha" in both modules.
 
 ## Checks
 - TDD off. Runner `npm test` (from `sofia/`). One commit per task.
@@ -31,3 +31,4 @@
 - Branch `feat/niveles-producto-sin-otro` from main @ 1408e4e.
 - T1 done: Primer Nivel cfg now `equipo: null`; all linked people listed by name (Otro branches in render.js are now dormant, mapper `equipo` option kept).
 - T2 done: `filters.productos` + `productoOptions` in buildActivos; Producto multi-select in both modules (index.html + render.js wiring, reset in Limpiar); mapper test added.
+- T3 done: table header "Activo desde" -> "Fecha" (shared ACT_TABLE_COLUMNS, both modules); date filter labels unchanged.
