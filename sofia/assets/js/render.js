@@ -1534,10 +1534,11 @@
   };
   }
 
+  // Primer Nivel: no fixed team either, so every linked person shows by name.
   const nivel1 = createNivelView({
     prefix: 'act',
     acciones: M.ACTIVOS_SERVICIOS_ACCIONES,
-    equipo: M.CAP_CARD_RECURSOS,
+    equipo: null,
     aliases: { 'AGENDAR ENTREGA FINAL': 'AGENDA ENTREGA FINAL' },
     cards: [
       { title: 'En Realizar', accion: 'REALIZAR', color: '#2563EB' },
@@ -1547,7 +1548,7 @@
     ]
   });
 
-  // Segundo Nivel: no team list yet, so every person shows by name.
+  // Segundo Nivel: same, no team list.
   const nivel2 = createNivelView({
     prefix: 'sn',
     acciones: M.SEGUNDO_NIVEL_ACCIONES,
