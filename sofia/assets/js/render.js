@@ -755,7 +755,7 @@
      Both views are the same page built from one template, createNivelView(cfg):
        cfg.prefix  -- element-id prefix in index.html ('act' Primer Nivel,
                       'sn' Segundo Nivel): filter-<p>-..., chart-<p>-...,
-                      kpi-row-<p>, btn-<p>-limpiar, <p>-resumen-panel, ...
+                      kpi-row-<p>, btn-<p>-limpiar, table-<p>-body, ...
        cfg.acciones -- acciones the view considers (M.buildActivos opts.acciones)
        cfg.cards    -- one KPI card per acción: { title, accion, color }; also
                       the Acción filter options, in that order
@@ -1461,53 +1461,6 @@
     });
   }
 
-  /* -------- Summary panel: "Detalle del recurso seleccionado" -------- */
-
-  // Summary of the tickets behind the current Acción selection (all 4 by
-  // default), grouped by the person's real name -- people outside the team
-  // are listed by name with an "Otro" tag. With a team member's bar
-  // selected, that person's tickets are grouped by acción instead; with the
-  // "Otro" bar selected, by person.
-  function renderActAccionResumen(panel, result) {
-    const rows = result.rows.filter((r) =>
-      (!_actSelectedAcciones.length || _actSelectedAcciones.indexOf(r.accion) !== -1) &&
-      (!_actSelectedResource || r.recursoAccion === _actSelectedResource));
-    const porAccion = _actSelectedResource && _actSelectedResource !== M.RECURSO_OTRO;
-    const counts = {};
-    const esOtro = {};
-    rows.forEach((r) => {
-      const k = porAccion ? r.accion : (r.recursoNombre || r.recursoAccion);
-      counts[k] = (counts[k] || 0) + 1;
-      if (!porAccion && r.recursoAccion === M.RECURSO_OTRO) esOtro[k] = true;
-    });
-    const grupos = Object.keys(counts).map((k) => ({ label: k, tickets: counts[k], otro: !!esOtro[k] }))
-      .sort((a, b) => (b.tickets - a.tickets) || a.label.localeCompare(b.label));
-    const accionesTxt = _actSelectedAcciones.length ? _actSelectedAcciones.join(', ') : 'las ' + ACT_ACCIONES_BASE.length + ' acciones';
-    panel.innerHTML =
-      '<div class="text-2xl font-extrabold text-slate-900 mb-3">' + formatEntero(rows.length) +
-      '<span class="text-xs text-slate-400 font-semibold ml-1">tickets en ' + escapeHtml(accionesTxt) + '</span></div>' +
-      (grupos.length
-        ? '<table class="w-full text-[12px]"><thead><tr class="text-left text-slate-500">' +
-            '<th class="py-1 font-semibold">' + (porAccion ? 'Acción' : 'Recurso asignado') + '</th><th class="py-1 font-semibold text-right">Tickets</th></tr></thead><tbody>' +
-            grupos.map((g) => '<tr class="border-t border-slate-100"><td class="py-1.5 text-slate-800">' + escapeHtml(g.label) +
-              (g.otro ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-semibold text-slate-500">Otro</span>' : '') +
-              '</td><td class="py-1.5 text-right font-semibold text-slate-900">' + formatEntero(g.tickets) + '</td></tr>').join('') +
-          '</tbody></table>'
-        : '<p class="text-[12px] text-slate-500">Sin tickets para la selección actual.</p>');
-  }
-
-  function renderActResumenPanel(result) {
-    const panel = document.getElementById(`${P}-resumen-panel`);
-    if (!panel) return;
-    const title = document.getElementById(`${P}-resumen-title`);
-    if (title) {
-      title.textContent = _actSelectedResource
-        ? (_actSelectedResource === M.RECURSO_OTRO ? 'Resumen — personas fuera del equipo' : 'Resumen por acción — ' + _actSelectedResource)
-        : 'Resumen por recurso' + (_actSelectedAcciones.length === 1 ? ' — ' + _actSelectedAcciones[0] : _actSelectedAcciones.length ? ' — ' + _actSelectedAcciones.length + ' acciones' : '');
-    }
-    renderActAccionResumen(panel, result);
-  }
-
   /* -------- Entry point -------- */
 
   function renderActivos(tickets, opts) {
@@ -1547,7 +1500,6 @@
     renderActAccionOptions(result);
     renderActivosCharts(result);
     renderActTable(result);
-    renderActResumenPanel(result);
   }
 
   function rerenderActivosWithCurrentFilters() {
