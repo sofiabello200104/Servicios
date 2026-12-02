@@ -140,14 +140,16 @@ test('pickDefaultRecursos matches exact and partial names, ignoring accents and 
     mapper.pickDefaultRecursos(names, mapper.CAP_DEFAULT_RECURSOS),
     ['Lina Maria Peralta Montealegre', 'XIOMARA LIZETH NARANJO PASCUAS', 'Edwin Yitzjak', 'Marlon Hernando Serna Loaiza']
   );
-  assert.equal(mapper.CAP_DEFAULT_RECURSOS.length, 6);
+  assert.equal(mapper.CAP_DEFAULT_RECURSOS.length, 9);
   assert.deepEqual(mapper.pickDefaultRecursos(names, []), []);
 });
 
-test('CAP_DEFAULT_RECURSOS: all 6 default people match a resource in data/sample-tickets.json', () => {
+// The sample fixture predates Diego Armando Villamizar Benitez and Jonathan
+// David Chambo Mallungo (both present in the live feed), so 7 of the 9 match.
+test('CAP_DEFAULT_RECURSOS: the default people in data/sample-tickets.json match a resource', () => {
   const tickets = mapper.normalizeTickets(require(path.join('..', 'data', 'sample-tickets.json')));
   const names = mapper.buildCapacidad(tickets, {}, []).porRecurso.map((r) => r.recurso);
-  assert.equal(mapper.pickDefaultRecursos(names, mapper.CAP_DEFAULT_RECURSOS).length, 6);
+  assert.equal(mapper.pickDefaultRecursos(names, mapper.CAP_DEFAULT_RECURSOS).length, 7);
 });
 
 test('buildCapacidad with an empty recursos list covers every resource (no hardcoded subset)', () => {

@@ -287,7 +287,7 @@ La vista ya no se limita a una lista fija: el filtro **Recursos** ofrece el
 100% de los recursos de los datos (sin nombres vacíos ni "Sin dato"), y los
 KPIs, las gráficas y las tarjetas cuentan a los recursos seleccionados.
 
-**Selección por defecto** (carga inicial y botón "Limpiar"): 6 personas,
+**Selección por defecto** (carga inicial y botón "Limpiar"): 9 personas,
 definidas en `CAP_DEFAULT_RECURSOS` (mapper.js) y resueltas contra los datos
 con `pickDefaultRecursos` (coincidencia exacta o parcial, sin distinguir
 tildes ni mayúsculas). El usuario puede marcar o desmarcar a cualquiera; el

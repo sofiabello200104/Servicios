@@ -274,7 +274,10 @@
     'Edwin Yitzjak Campos Pisso',
     'Marlon Hernando Serna Loaiza',
     'Jaiber Mauricio Torrente Quintero',
-    'Jaider David Ramirez Lozada'
+    'Jaider David Ramirez Lozada',
+    'Anyela Fabriny Villegas Lozano',
+    'Diego Armando Villamizar Benitez',
+    'Jonathan David Chambo Mallungo'
   ];
 
   // Lower-cased, accent-free, single-spaced text: the common key for every
