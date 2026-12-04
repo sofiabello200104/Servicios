@@ -1988,3 +1988,92 @@ test('buildAgenda: the Recursos filter narrows the team and extra rows resolve a
   assert.deepEqual(only.recursos.map((r) => r.recurso), [juan]);
   assert.equal(only.recursos[0].days['2026-12-01'].bookedHours, 2);
 });
+
+/* -------- novedades (absences) -------- */
+
+const nov = (extra) => Object.assign({
+  id: 'n1', recurso: 'Ana Ruiz', tipo: 'Vacaciones', desde: '2026-12-01', hasta: '2026-12-01',
+  todoElDia: true, horaInicio: null, horaFin: null, observacion: ''
+}, extra);
+
+test('novedadBlockedHours: full day = 7h, partial = overlap with the windows, merged, working days only', () => {
+  assert.equal(mapper.novedadBlockedHours([nov()], 'Ana Ruiz', '2026-12-01'), 7);
+  // 07:00-09:30 only overlaps 08:00-09:30 of the window; 11:00-15:00 -> 1h + 1h
+  assert.equal(mapper.novedadBlockedHours([nov({ todoElDia: false, horaInicio: '07:00', horaFin: '09:30' })], 'Ana Ruiz', '2026-12-01'), 1.5);
+  assert.equal(mapper.novedadBlockedHours([nov({ todoElDia: false, horaInicio: '11:00', horaFin: '15:00' })], 'Ana Ruiz', '2026-12-01'), 2);
+  // overlapping novedades never double count
+  const two = [nov({ todoElDia: false, horaInicio: '08:00', horaFin: '10:00' }), nov({ id: 'n2', todoElDia: false, horaInicio: '09:00', horaFin: '11:00' })];
+  assert.equal(mapper.novedadBlockedHours(two, 'Ana Ruiz', '2026-12-01'), 3);
+  // another resource, outside the range, weekend and holiday are unaffected
+  assert.equal(mapper.novedadBlockedHours([nov()], 'Luis Gomez', '2026-12-01'), 0);
+  assert.equal(mapper.novedadBlockedHours([nov()], 'Ana Ruiz', '2026-12-02'), 0);
+  const long = [nov({ desde: '2026-12-04', hasta: '2026-12-08' })];
+  assert.equal(mapper.novedadBlockedHours(long, 'Ana Ruiz', '2026-12-05'), 0); // Saturday
+  assert.equal(mapper.novedadBlockedHours(long, 'Ana Ruiz', '2026-12-08'), 0); // Inmaculada holiday
+  assert.equal(mapper.novedadBlockedHours(long, 'Ana Ruiz', '2026-12-04'), 7);
+  // accent / case variants of the name still match
+  assert.equal(mapper.novedadBlockedHours([nov({ recurso: 'juan perez' })], 'Juan Pérez', '2026-12-01'), 7);
+});
+
+test('novedadPeriodHours sums working days of a multi-day novedad', () => {
+  // Tue 1 - Mon 7 Dec 2026: Tue, Wed, Thu, Fri, Mon = 5 working days
+  const n = [nov({ desde: '2026-12-01', hasta: '2026-12-07' })];
+  assert.equal(mapper.novedadPeriodHours(n, 'Ana Ruiz', '2026-12-01', '2026-12-31'), 35);
+  assert.equal(mapper.novedadPeriodHours(n, 'Ana Ruiz', '2026-12-03', '2026-12-04'), 14);
+  assert.equal(mapper.novedadPeriodHours([], 'Ana Ruiz', '2026-12-01', '2026-12-31'), 0);
+});
+
+test('buildCapacidad subtracts novedad hours per resource and in the totals', () => {
+  const tickets = [agendaTicket({ recursoSoporte: 'Ana Ruiz', horaCalInicial: '08:00', horaCalFinal: '10:00' }),
+    agendaTicket({ id: 2, recursoSoporte: 'Luis Gomez' })];
+  const filters = { from: '2026-12-01', to: '2026-12-04' }; // Tue-Fri = 28h each
+  const base = mapper.buildCapacidad(tickets, filters, []);
+  assert.equal(base.kpis.capacidad, 56);
+  assert.equal(base.kpis.horasNovedades, 0);
+
+  const withNov = mapper.buildCapacidad(tickets, Object.assign({ novedades: [nov({ hasta: '2026-12-02' })] }, filters), []);
+  assert.equal(withNov.kpis.capacidad, 42); // Ana loses 2 days
+  assert.equal(withNov.kpis.horasNovedades, 14);
+  assert.equal(withNov.kpis.disponibles, round4(42 - 2));
+  const ana = withNov.porRecurso.find((r) => r.recurso === 'Ana Ruiz');
+  assert.equal(ana.capacidad, 14);
+  assert.equal(ana.horasNovedades, 14);
+  assert.equal(ana.pct, round4(2 / 14 * 100));
+  assert.equal(withNov.porRecurso.find((r) => r.recurso === 'Luis Gomez').capacidad, 28);
+});
+
+test('buildCapacidad: a fully absent resource has 0 capacity and 0 pct (no division by zero)', () => {
+  const tickets = [agendaTicket({ recursoSoporte: 'Ana Ruiz' })];
+  const r = mapper.buildCapacidad(tickets, { from: '2026-12-01', to: '2026-12-01', novedades: [nov()] }, []);
+  assert.equal(r.porRecurso[0].capacidad, 0);
+  assert.equal(r.porRecurso[0].pct, 0);
+  assert.equal(r.kpis.utilizacionPct, 0);
+});
+
+test('buildAgenda exposes novedades as their own block and removes them from free slots', () => {
+  const t = agendaTicket({ horaCalInicial: '08:00', horaCalFinal: '09:00' });
+  const part = nov({ tipo: 'Permiso', todoElDia: false, horaInicio: '10:00', horaFin: '12:00', observacion: 'Cita' });
+  const day = mapper.buildAgenda([t], {}, [], Object.assign({ novedades: [part] }, agendaOpts)).recursos[0].days['2026-12-01'];
+  assert.equal(day.blocks.length, 1); // novedades are not booked work
+  assert.deepEqual(day.novedades.map((n) => [n.tipo, n.start, n.end, n.hours, n.observacion]), [['Permiso', 10, 12, 2, 'Cita']]);
+  assert.deepEqual(day.free.map((f) => [f.start, f.end]), [[9, 10], [14, 17]]);
+  assert.equal(day.bookedHours, 1);
+  assert.equal(day.availableHours, 4);
+  assert.equal(day.capacidad, 5);
+  assert.equal(day.pct, 20);
+
+  const full = mapper.buildAgenda([t], { novedades: [nov()] }, [], agendaOpts).recursos[0].days['2026-12-01'];
+  assert.deepEqual(full.free, []);
+  assert.equal(full.availableHours, 0);
+  assert.equal(full.capacidad, 0);
+  assert.equal(full.novedades[0].todoElDia, true);
+});
+
+test('buildAgenda ignores novedades on weekends and when none are passed', () => {
+  const t = agendaTicket();
+  const sat = mapper.buildAgenda([t], {}, [], { from: '2026-12-05', to: '2026-12-05', novedades: [nov({ desde: '2026-12-05', hasta: '2026-12-05' })] });
+  assert.deepEqual(sat.recursos[0].days['2026-12-05'].novedades, []);
+  const none = mapper.buildAgenda([t], {}, [], agendaOpts).recursos[0].days['2026-12-01'];
+  assert.deepEqual(none.novedades, []);
+  assert.equal(none.capacidad, 7);
+});

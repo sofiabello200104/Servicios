@@ -931,6 +931,88 @@
     return { from: maxMonthStart, to: max };
   }
 
+  /* ==================== Novedades (absences) ====================
+     Records { id, recurso, tipo, desde, hasta, todoElDia, horaInicio, horaFin,
+     observacion } from /api/novedades. On every WORKING day (Mon-Fri, not a
+     Colombian holiday) inside [desde, hasta] they block time for their
+     recurso: a full-day one blocks the whole schedulable day, a partial one
+     blocks its time range (repeated each day of a multi-day range). Only the
+     part inside AGENDA_VENTANAS counts as lost capacity. */
+
+  var NOVEDAD_ALL_DAY = [{ inicio: 8, fin: 17 }];
+
+  function isNovedadWorkingDay(date) {
+    var d = asUTCDate(date);
+    if (!d) return false;
+    var dow = d.getUTCDay();
+    return dow !== 0 && dow !== 6 && !colombianHolidays(d.getUTCFullYear()).has(isoDate(d));
+  }
+
+  // Hours of a [start, end] interval inside the schedulable windows.
+  function windowOverlapHours(start, end) {
+    var h = 0;
+    AGENDA_VENTANAS.forEach(function (w) { h += Math.max(0, Math.min(end, w.fin) - Math.max(start, w.inicio)); });
+    return round4(h);
+  }
+
+  // novedadesForDay(novedades, recurso, date, extraHolidays) -> the novedades of
+  // `recurso` covering that day as [{ id, tipo, observacion, todoElDia, start,
+  // end, hours }] (start/end = the shown range; hours = part inside the
+  // schedulable windows). [] on non-working days. Recurso names match
+  // accent/case-insensitively, like the Recursos filter.
+  function novedadesForDay(novedades, recurso, date, extraHolidays) {
+    if (!Array.isArray(novedades) || !novedades.length) return [];
+    var d = asUTCDate(date);
+    if (!d || !isNovedadWorkingDay(d)) return [];
+    var iso = isoDate(d);
+    if ((extraHolidays || []).indexOf(iso) !== -1) return [];
+    var key = recursoGroupKey(toTitleCase(String(recurso || '')));
+    var out = [];
+    novedades.forEach(function (n) {
+      if (!n || typeof n.desde !== 'string' || typeof n.hasta !== 'string') return;
+      if (iso < n.desde || iso > n.hasta) return;
+      if (recursoGroupKey(toTitleCase(String(n.recurso || ''))) !== key) return;
+      var start, end;
+      if (n.todoElDia === false) {
+        start = parseHHMM(n.horaInicio); end = parseHHMM(n.horaFin);
+        if (start == null || end == null || !(end > start)) return;
+      } else {
+        start = NOVEDAD_ALL_DAY[0].inicio; end = NOVEDAD_ALL_DAY[0].fin;
+      }
+      out.push({
+        id: n.id != null ? n.id : null, tipo: n.tipo || 'Novedad', observacion: n.observacion || '',
+        todoElDia: n.todoElDia !== false, start: start, end: end, hours: windowOverlapHours(start, end)
+      });
+    });
+    return out.sort(function (a, b) { return a.start - b.start || a.end - b.end; });
+  }
+
+  // novedadBlockedHours(novedades, recurso, date, extraHolidays): schedulable
+  // hours lost that day (overlapping novedades are merged, never double-counted).
+  function novedadBlockedHours(novedades, recurso, date, extraHolidays) {
+    var list = novedadesForDay(novedades, recurso, date, extraHolidays);
+    if (!list.length) return 0;
+    var merged = mergeIntervals(list.map(function (n) { return [n.start, n.end]; }));
+    return round4(merged.reduce(function (s, i) { return s + windowOverlapHours(i[0], i[1]); }, 0));
+  }
+
+  // novedadPeriodHours(novedades, recurso, from, to): sum of novedadBlockedHours
+  // over the inclusive period.
+  function novedadPeriodHours(novedades, recurso, from, to) {
+    var f = asUTCDate(from), t = asUTCDate(to);
+    if (!f || !t || !Array.isArray(novedades) || !novedades.length) return 0;
+    var key = recursoGroupKey(toTitleCase(String(recurso || '')));
+    var relevant = novedades.filter(function (n) {
+      return n && recursoGroupKey(toTitleCase(String(n.recurso || ''))) === key;
+    });
+    if (!relevant.length) return 0;
+    var total = 0;
+    for (var cur = new Date(f.getTime()); cur.getTime() <= t.getTime(); cur.setUTCDate(cur.getUTCDate() + 1)) {
+      total += novedadBlockedHours(relevant, recurso, cur);
+    }
+    return round4(total);
+  }
+
   // isAllSelector: true when a multi-select filter value means "no filter"
   // — undefined/empty, or the literal ["all"] the UI sends for its "Todos"
   // toggle state.
@@ -1038,7 +1120,13 @@
     });
 
     var capacidadBase = periodCapacity(from, to);
-    function capacidadDe(recurso) { return round4(capacidadBase + (tramiteByRecurso[recurso] || 0)); }
+    // Novedades (vacaciones, incapacidad, ...) remove that recurso's blocked
+    // working hours from its capacity. Optional: filters.novedades.
+    var novedadesByRecurso = {};
+    team.forEach(function (r) { novedadesByRecurso[r] = novedadPeriodHours(filters.novedades, r, from, to); });
+    function capacidadDe(recurso) {
+      return round4(Math.max(0, capacidadBase + (tramiteByRecurso[recurso] || 0) - (novedadesByRecurso[recurso] || 0)));
+    }
     var capacidadTotal = round4(team.reduce(function (s, r) { return s + capacidadDe(r); }, 0));
     var reservadasTotal = round4(rows.reduce(function (s, r) { return s + r.hours; }, 0));
     var disponiblesTotal = round4(capacidadTotal - reservadasTotal);
@@ -1056,7 +1144,8 @@
       var estado = capacityStatus(pct);
       return {
         recurso: recurso, capacidad: capacidadPorRecurso, capacidadBase: capacidadBase,
-        horasEnFranjaTramite: round4(tramiteByRecurso[recurso] || 0), reservadas: reservadas,
+        horasEnFranjaTramite: round4(tramiteByRecurso[recurso] || 0),
+        horasNovedades: round4(novedadesByRecurso[recurso] || 0), reservadas: reservadas,
         disponibles: disponibles, saturadas: saturadas, pct: pct,
         estado: estado.estado, color: estado.color, badgeClass: estado.badgeClass
       };
@@ -1065,6 +1154,7 @@
     return {
       kpis: {
         capacidad: capacidadTotal, reservadas: reservadasTotal, disponibles: disponiblesTotal,
+        horasNovedades: round4(team.reduce(function (s, r) { return s + (novedadesByRecurso[r] || 0); }, 0)),
         utilizacionPct: pctTotal, estado: estadoTotal.estado, color: estadoTotal.color,
         badgeClass: estadoTotal.badgeClass, descripcion: estadoTotal.descripcion
       },
@@ -1153,6 +1243,8 @@
     var to = asUTCDate(opts.to || filters.to);
     if (!from || !to || from.getTime() > to.getTime()) return { from: null, to: null, days: [], recursos: [] };
     var extraHolidays = opts.extraHolidays || CAP_EXTRA_HOLIDAYS;
+    // Optional absences (opts.novedades, else filters.novedades).
+    var novedades = Array.isArray(opts.novedades) ? opts.novedades : filters.novedades;
 
     var resolveExtra = buildExtraSourcesResolver(tickets, extraRows);
     function teamName(raw) { return resolveExtra ? resolveExtra(raw) : raw; }
@@ -1218,17 +1310,22 @@
         var laboral = tipo === 'laboral';
         var blocks = (byDay[iso] || []).slice().sort(function (a, b) { return a.start - b.start || a.end - b.end; });
         var busy = mergeIntervals(blocks.map(function (b) { return [b.start, b.end]; }));
-        var free = laboral ? freeSlots(busy) : [];
+        // Novedades block free time but are not booked work (own block type).
+        var novs = laboral ? novedadesForDay(novedades, recurso, iso, extraHolidays) : [];
+        var novBusy = mergeIntervals(novs.map(function (n) { return [n.start, n.end]; }));
+        var free = laboral ? freeSlots(mergeIntervals(busy.concat(novBusy))) : [];
         var booked = sumIntervals(busy);
         // Same rule as buildCapacidad: hours booked inside the franjas de
-        // trámite extend that day's capacity.
+        // trámite extend that day's capacity; novedades reduce it.
         var tramite = laboral ? busy.reduce(function (s, i) { return s + tramiteOverlapHours(iso, i[0], i[1]); }, 0) : 0;
-        var capacidad = laboral ? round4(JORNADA.lunesAJueves.capacidadNetaAgendableHoras + tramite) : 0;
+        var capacidad = laboral
+          ? round4(Math.max(0, JORNADA.lunesAJueves.capacidadNetaAgendableHoras + tramite - novedadBlockedHours(novedades, recurso, iso, extraHolidays)))
+          : 0;
         var available = round4(free.reduce(function (s, f) { return s + f.hours; }, 0));
         var pct = capacidad > 0 ? round4(booked / capacidad * 100) : 0;
         var estado = capacityStatus(pct);
         daysOut[iso] = {
-          date: iso, tipo: tipo, blocks: blocks, busy: busy, free: free,
+          date: iso, tipo: tipo, blocks: blocks, novedades: novs, busy: busy, free: free,
           capacidad: capacidad, bookedHours: booked, availableHours: available, pct: pct,
           estado: estado.estado, color: estado.color, badgeClass: estado.badgeClass
         };
@@ -2134,6 +2231,9 @@
     dayType: dayType,
     mergeIntervals: mergeIntervals,
     freeSlots: freeSlots,
+    novedadesForDay: novedadesForDay,
+    novedadBlockedHours: novedadBlockedHours,
+    novedadPeriodHours: novedadPeriodHours,
     buildAgenda: buildAgenda,
     buildTicketStatsPorRecurso: buildTicketStatsPorRecurso,
     statsPorRecursoDeTickets: statsPorRecursoDeTickets,
