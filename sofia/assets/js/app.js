@@ -296,18 +296,64 @@
     }
   }
 
+  const SIDEBAR_KEY = 'sofia.sidebarCollapsed';
+  const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
+
   function openSidebar() {
     document.getElementById('sidebar').classList.add('open');
     document.getElementById('sidebar-backdrop').classList.add('show');
+    syncHamburgerState();
   }
   function closeSidebar() {
     document.getElementById('sidebar').classList.remove('open');
     document.getElementById('sidebar-backdrop').classList.remove('show');
+    syncHamburgerState();
+  }
+
+  // aria-expanded reflects whether the sidebar is currently visible, for both
+  // the desktop collapse and the mobile drawer.
+  function syncHamburgerState() {
+    const ham = document.getElementById('hamburger');
+    if (!ham) return;
+    const expanded = isDesktop()
+      ? !document.body.classList.contains('sidebar-collapsed')
+      : document.getElementById('sidebar').classList.contains('open');
+    ham.setAttribute('aria-expanded', String(expanded));
+    ham.setAttribute('aria-label', expanded ? 'Ocultar menú lateral' : 'Mostrar menú lateral');
+  }
+
+  function setSidebarCollapsed(collapsed, persist) {
+    document.body.classList.toggle('sidebar-collapsed', collapsed);
+    if (persist) {
+      try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch (e) { /* ignore */ }
+    }
+    syncHamburgerState();
+    // Let Chart.js reflow once the main column has reclaimed the space.
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
+  }
+
+  function toggleSidebar() {
+    if (isDesktop()) {
+      setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'), true);
+    } else if (document.getElementById('sidebar').classList.contains('open')) {
+      closeSidebar();
+    } else {
+      openSidebar();
+    }
+  }
+
+  function initSidebar() {
+    let collapsed = false;
+    try { collapsed = localStorage.getItem(SIDEBAR_KEY) === '1'; } catch (e) { /* ignore */ }
+    document.body.classList.toggle('sidebar-collapsed', collapsed);
+    syncHamburgerState();
+    window.addEventListener('resize', syncHamburgerState);
   }
 
   function wireControls() {
     const ham = document.getElementById('hamburger');
-    if (ham) ham.addEventListener('click', openSidebar);
+    if (ham) ham.addEventListener('click', toggleSidebar);
+    initSidebar();
     const bd = document.getElementById('sidebar-backdrop');
     if (bd) bd.addEventListener('click', closeSidebar);
 
