@@ -282,12 +282,8 @@
               <h3 class="text-sm font-bold text-slate-800">Calendario de disponibilidad</h3>
               <p class="text-[11px] text-slate-500">Cuándo está libre cada recurso, según los filtros de Capacidad y Rendimiento.</p>
             </div>
-            <button type="button" id="cap-cal-toggle" class="cal-btn" aria-expanded="true" aria-controls="cap-cal-body-wrap">
-              <svg id="cap-cal-toggle-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-              <span id="cap-cal-toggle-label">Colapsar</span>
-            </button>
           </div>
-          <div id="cap-cal-body-wrap" class="mt-4">
+          <div class="mt-4">
             <div class="flex flex-wrap items-center gap-3 mb-3">
               <div class="cal-pills" role="group" aria-label="Vista del calendario">
                 <button type="button" class="cal-pill" data-cal-view="day">Diario</button>
@@ -299,6 +295,11 @@
                 <button type="button" id="cap-cal-today" class="cal-btn">Hoy</button>
                 <button type="button" id="cap-cal-next" class="cal-btn" aria-label="Siguiente">&rsaquo;</button>
               </div>
+              <button type="button" id="nov-open-btn" class="cal-btn" aria-haspopup="dialog" aria-controls="cap-novedades" aria-label="Novedades">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg>
+                <span>Novedades</span>
+                <span id="nov-open-badge" class="nov-badge" hidden></span>
+              </button>
               <span id="cap-cal-label" class="text-sm font-semibold text-slate-700"></span>
               <label class="cal-switch ml-auto">
                 <input type="checkbox" id="cap-cal-free" checked />
@@ -312,13 +313,18 @@
 
         <!-- Novedades (assets/js/novedades.js): vacaciones, días compensados, etc.
              Compartidas entre todos; descuentan capacidad y bloquean el calendario. -->
-        <section id="cap-novedades" class="card p-5 mb-6" aria-label="Novedades">
+        <div id="nov-modal" class="nov-modal" hidden>
+        <div class="nov-backdrop" data-nov-close></div>
+        <section id="cap-novedades" class="nov-dialog card p-5" role="dialog" aria-modal="true" aria-labelledby="nov-title" tabindex="-1">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-bold text-slate-800">Novedades</h3>
+              <h3 id="nov-title" class="text-sm font-bold text-slate-800">Novedades</h3>
               <p class="text-[11px] text-slate-500">Vacaciones, días compensados, incapacidades y permisos. Descuentan la capacidad del recurso y bloquean el calendario.</p>
             </div>
-            <button type="button" id="nov-key-btn" class="cal-btn" aria-expanded="false" aria-controls="nov-key-row">Clave de edición</button>
+            <div class="flex items-center gap-2">
+              <button type="button" id="nov-key-btn" class="cal-btn" aria-expanded="false" aria-controls="nov-key-row">Clave de edición</button>
+              <button type="button" id="nov-close-btn" class="cal-btn" aria-label="Cerrar novedades" data-nov-close>&times;</button>
+            </div>
           </div>
           <div id="nov-key-row" class="flex flex-wrap items-end gap-2 mt-3" hidden>
             <div>
@@ -370,6 +376,7 @@
           </form>
           <div id="nov-list" class="mt-4"></div>
         </section>
+        </div>
 
         <!-- Detalle por recurso: cuadrícula de tarjetas (reemplaza la tabla).
              El <select> conserva el ordenamiento que antes daban las

@@ -239,6 +239,12 @@ input[type="date"].filter-select{min-width:150px;}
 /* ===== Capacidad: availability calendar ===== */
 .cal-btn{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);color:var(--ink);font-weight:600;font-size:12px;padding:6px 10px;border-radius:8px;border:none;cursor:pointer;}
 .cal-btn:hover{background:var(--line);}
+.nov-badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:var(--warn-soft);color:var(--warn-ink);font-size:11px;font-weight:700;line-height:18px;text-align:center;}
+.nov-badge[hidden]{display:none;}
+.nov-modal{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:12px;}
+.nov-modal[hidden]{display:none;}
+.nov-backdrop{position:absolute;inset:0;background:rgba(42,37,32,.45);}
+.nov-dialog{position:relative;width:min(960px,100%);max-height:calc(100vh - 24px);overflow-y:auto;box-shadow:0 20px 60px rgba(42,37,32,.30);}
 .cal-pills{display:inline-flex;background:var(--surface-2);border-radius:999px;padding:3px;}
 .cal-pill{border:none;background:transparent;font-size:12px;font-weight:600;color:var(--ink-soft);padding:5px 14px;border-radius:999px;cursor:pointer;}
 .cal-pill.active{background:#fff;color:var(--brand-deep);box-shadow:0 1px 3px rgba(42,37,32,.15);}

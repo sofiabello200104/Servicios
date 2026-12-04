@@ -18,7 +18,6 @@
     view: 'week',
     focus: null,        // ISO date the current view is centred on
     rangeKey: null,     // last "from|to" of the top filters (detects range changes)
-    collapsed: false,
     showFree: true,
     tickets: [],
     extraRows: [],
@@ -306,10 +305,6 @@
     const section = el('cap-calendario');
     if (!section || !state.focus) return;
 
-    el('cap-cal-body-wrap').classList.toggle('hidden', state.collapsed);
-    el('cap-cal-toggle').setAttribute('aria-expanded', String(!state.collapsed));
-    el('cap-cal-toggle-label').textContent = state.collapsed ? 'Expandir' : 'Colapsar';
-    el('cap-cal-toggle-icon').style.transform = state.collapsed ? 'rotate(-90deg)' : '';
     el('cap-cal-label').textContent = viewLabel();
     el('cap-cal-free').checked = state.showFree;
     section.querySelectorAll('[data-cal-view]').forEach((b) => {
@@ -317,8 +312,6 @@
       b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    if (state.collapsed) return;
-
     const range = viewRange();
     const agenda = M.buildAgenda(state.tickets, state.filters, state.extraRows, { from: range.from, to: range.to });
     const body = el('cap-cal-body');
@@ -372,7 +365,6 @@
     el('cap-cal-next').addEventListener('click', () => step(1));
     el('cap-cal-today').addEventListener('click', () => { state.focus = localToday(); paint(); });
     el('cap-cal-free').addEventListener('change', (e) => { state.showFree = e.target.checked; paint(); });
-    el('cap-cal-toggle').addEventListener('click', () => { state.collapsed = !state.collapsed; paint(); });
     // Week cells / month days drill into the Day view of that date.
     el('cap-cal-body').addEventListener('click', (e) => {
       const target = e.target.closest('[data-cal-date]');

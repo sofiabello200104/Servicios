@@ -1,5 +1,5 @@
 /* Capacidad y Rendimiento: shared registry of novedades (vacaciones, días
-   compensados, incapacidades, permisos, ...). Owns the "Novedades" card (list,
+   compensados, incapacidades, permisos, ...). Owns the "Novedades" modal (opened from the calendar header button: list,
    add form, delete, edit-key handling) and the /api/novedades calls. The
    capacity maths live in SOFIA_MAPPER (buildCapacidad / buildAgenda); this
    file only loads the records, hands them to render.js via getAll() and asks
@@ -116,7 +116,20 @@
     });
   }
 
+  // Count badge on the calendar header button: novedades visible for the
+  // current Capacidad filters; hidden when there are none.
+  function paintBadge() {
+    const badge = el('nov-open-badge');
+    if (!badge) return;
+    const n = state.status === 'ready' ? visibleItems().length : 0;
+    badge.textContent = String(n);
+    badge.hidden = n === 0;
+    const btn = el('nov-open-btn');
+    if (btn) btn.setAttribute('aria-label', n ? 'Novedades (' + n + ' en el periodo y recursos seleccionados)' : 'Novedades');
+  }
+
   function paintList() {
+    paintBadge();
     const box = el('nov-list');
     if (!box) return;
     if (state.status === 'idle') {
@@ -296,9 +309,53 @@
     setBusy(false);
   }
 
+  /* ---------- modal ---------- */
+
+  function focusables() {
+    return Array.prototype.filter.call(
+      el('cap-novedades').querySelectorAll('button, [href], input, select, textarea'),
+      (n) => !n.disabled && !n.hidden && n.offsetParent !== null
+    );
+  }
+
+  function openModal() {
+    const modal = el('nov-modal');
+    if (!modal || !modal.hidden) return;
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onModalKey);
+    el('nov-recurso').focus();
+  }
+
+  function closeModal() {
+    const modal = el('nov-modal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    document.removeEventListener('keydown', onModalKey);
+    el('nov-open-btn').focus();
+  }
+
+  function onModalKey(e) {
+    if (e.key === 'Escape') { e.preventDefault(); return closeModal(); }
+    if (e.key !== 'Tab') return;
+    const items = focusables();
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
+    }
+  }
+
   function wire() {
     const card = el('cap-novedades');
     if (!card) return;
+    el('nov-open-btn').addEventListener('click', openModal);
+    el('nov-modal').addEventListener('click', (e) => {
+      if (e.target.closest('[data-nov-close]')) closeModal();
+    });
     el('nov-tipo').innerHTML = TIPOS.map((t) => '<option value="' + escapeHtml(t) + '">' + escapeHtml(t) + '</option>').join('');
     el('nov-todo').addEventListener('change', syncHoursEnabled);
     syncHoursEnabled();
