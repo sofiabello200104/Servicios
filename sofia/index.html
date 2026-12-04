@@ -262,6 +262,7 @@
             <p><strong>Memoria de cálculo:</strong> La Capacidad Instalada se determina multiplicando los días hábiles del periodo seleccionado por la jornada operativa neta diaria asignada a cada recurso activo.</p>
             <p><strong>Horario agendable:</strong> de lunes a viernes se toman las franjas de 8:00 a.m. a 12:00 m. y de 2:00 p.m. a 5:00 p.m., destinadas a las conexiones; es decir, cada recurso tiene 7 horas diarias para agendar.</p>
             <p><strong>Franjas de trámite:</strong> de 12:00 m. a 12:50 p.m. (lunes a viernes) y de 5:00 p.m. a 5:30 p.m. (lunes a jueves) no hacen parte de la Capacidad Instalada: quedan para que el recurso tramite lo pendiente de las conexiones, escale casos al segundo nivel y realice pruebas. Si en esas franjas se le agenda una actividad (tarea, tarea con revisión, capacitación, seguimiento u otra), esas horas sí se suman a su Capacidad Instalada, porque es tiempo que no pudo usar para adelantar trámites.</p>
+            <p><strong>Novedades:</strong> las vacaciones, días compensados, incapacidades y permisos registrados en la tarjeta "Novedades" restan de la Capacidad Instalada del recurso las horas agendables de los días hábiles que cubren.</p>
           </div>
         </div>
 
@@ -298,6 +299,67 @@
             </div>
             <div id="cap-cal-body" class="cal-scroll"></div>
           </div>
+        </section>
+
+        <!-- Novedades (assets/js/novedades.js): vacaciones, días compensados, etc.
+             Compartidas entre todos; descuentan capacidad y bloquean el calendario. -->
+        <section id="cap-novedades" class="card p-5 mb-6" aria-label="Novedades">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Novedades</h3>
+              <p class="text-[11px] text-slate-500">Vacaciones, días compensados, incapacidades y permisos. Descuentan la capacidad del recurso y bloquean el calendario.</p>
+            </div>
+            <button type="button" id="nov-key-btn" class="cal-btn" aria-expanded="false" aria-controls="nov-key-row">Clave de edición</button>
+          </div>
+          <div id="nov-key-row" class="flex flex-wrap items-end gap-2 mt-3" hidden>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-key-input">Clave de edición</label>
+              <input type="password" id="nov-key-input" class="filter-select" autocomplete="off" />
+            </div>
+            <button type="button" id="nov-key-save" class="btn-primary">Guardar clave</button>
+            <button type="button" id="nov-key-clear" class="btn-secondary">Olvidar</button>
+            <p class="text-[11px] text-slate-500 basis-full">Se pide para agregar o eliminar novedades; se recuerda solo en este navegador.</p>
+          </div>
+          <form id="nov-form" class="flex flex-wrap items-end gap-3 mt-4" novalidate>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-recurso">Recurso</label>
+              <select id="nov-recurso" class="filter-select"><option value="">Selecciona un recurso...</option></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-tipo">Tipo</label>
+              <select id="nov-tipo" class="filter-select"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-desde">Desde</label>
+              <input type="date" id="nov-desde" class="filter-select" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-hasta">Hasta</label>
+              <input type="date" id="nov-hasta" class="filter-select" />
+            </div>
+            <label class="cal-switch pb-2">
+              <input type="checkbox" id="nov-todo" checked />
+              <span class="cal-switch-track" aria-hidden="true"></span>
+              <span class="text-xs text-slate-600">Todo el día</span>
+            </label>
+            <div id="nov-horas-wrap" class="flex items-end gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-hora-inicio">Hora inicio</label>
+                <input type="time" id="nov-hora-inicio" class="filter-select" value="08:00" style="min-width:110px;" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-hora-fin">Hora fin</label>
+                <input type="time" id="nov-hora-fin" class="filter-select" value="12:00" style="min-width:110px;" />
+              </div>
+            </div>
+            <div class="grow">
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-observacion">Observación</label>
+              <input type="text" id="nov-observacion" class="filter-select w-full" maxlength="500" autocomplete="off" placeholder="Opcional" />
+            </div>
+            <button type="submit" id="nov-submit" class="btn-primary">Agregar novedad</button>
+            <p id="nov-form-msg" class="text-[12px] basis-full" role="status" hidden></p>
+          </form>
+          <div id="nov-list" class="mt-4"></div>
         </section>
 
         <!-- Detalle por recurso: cuadrícula de tarjetas (reemplaza la tabla).
@@ -721,6 +783,7 @@
 <script src="assets/js/mapper.js"></script>
 <script src="assets/js/odata-client.js"></script>
 <script src="assets/js/data-sources.js"></script>
+<script src="assets/js/novedades.js"></script>
 <script src="assets/js/charts.js"></script>
 <script src="assets/js/render.js"></script>
 <script src="assets/js/calendar.js"></script>

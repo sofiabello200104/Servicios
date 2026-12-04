@@ -41,7 +41,7 @@ make "Disponibles" and the calendar overstate real availability.
   fallback; `vercel.json` route; pure validation helper unit-tested.
 - [x] T2 Capacity integration: pure mapper logic applying novedades to
   per-day capacity and to `buildAgenda`/`buildCapacidad`; tests.
-- [ ] T3 UI: Novedades card + calendar rendering of novedad blocks + data load
+- [x] T3 UI: Novedades card + calendar rendering of novedad blocks + data load
   wired into Capacidad render; README section with Vercel setup steps.
 
 ## Checks
@@ -51,3 +51,4 @@ make "Disponibles" and the calendar overstate real availability.
 - Branch `feat/capacidad-novedades` from main @ d85e6e7.
 - T1 done: lib/novedades-core.js (validation, edit key, Redis REST + file stores, shared handler), api/novedades.js, server.js routes, vercel.json route. `npm test` 15/15 new tests pass; local curl smoke test OK (GET/POST/DELETE, 401/400 paths).
 - T2 done: mapper novedadesForDay/novedadBlockedHours/novedadPeriodHours; buildCapacidad (filters.novedades) and buildAgenda (opts.novedades / filters.novedades, day.novedades) apply them. `npm test` 155 + 15 pass.
+- T3 done: assets/js/novedades.js (card, API client, edit key), index.html card + banner, render.js wiring (filters.novedades), calendar.js day/week/month rendering, CSS, README Vercel setup. `npm test` 155 + 15 pass; jsdom-free DOM-stub smoke of card + calendar OK; local server serves card and API.

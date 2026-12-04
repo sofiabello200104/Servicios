@@ -241,6 +241,7 @@ input[type="date"].filter-select{min-width:150px;}
 .cal-dot-free{border:1.5px dashed #10B981;background:#ECFDF5;}
 .cal-dot-tramite{background:repeating-linear-gradient(45deg,#E2E8F0,#E2E8F0 2px,#F8FAFC 2px,#F8FAFC 4px);}
 .cal-dot-off{background:#CBD5E1;}
+.cal-dot-novedad{background:repeating-linear-gradient(45deg,#FCD34D,#FCD34D 2px,#FEF3C7 2px,#FEF3C7 4px);border:1px solid #F59E0B;}
 .cal-day{min-width:860px;}
 .cal-row{display:flex;align-items:stretch;border-top:1px solid #E2E8F0;}
 .cal-row-head{border-top:none;}
@@ -266,6 +267,10 @@ input[type="date"].filter-select{min-width:150px;}
 .cal-block{position:absolute;background:#0EA5E9;color:#fff;border-radius:6px;border:1px solid #fff;display:flex;align-items:center;font-size:10px;font-weight:600;overflow:hidden;white-space:nowrap;z-index:2;}
 .cal-block span{padding:0 5px;overflow:hidden;text-overflow:ellipsis;}
 .cal-block-dim{background:#94A3B8;}
+.cal-novedad{position:absolute;top:3px;bottom:3px;z-index:1;border:1.5px solid #F59E0B;border-radius:6px;background:repeating-linear-gradient(45deg,#FDE68A,#FDE68A 4px,#FEF3C7 4px,#FEF3C7 9px);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#92400E;overflow:hidden;white-space:nowrap;}
+.cal-novedad span{padding:0 4px;overflow:hidden;text-overflow:ellipsis;}
+.cal-sum-nov,.cal-cell-nov{color:#92400E;background:#FEF3C7;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700;text-align:center;}
+.nov-chip{display:inline-block;background:#FEF3C7;color:#92400E;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;white-space:nowrap;}
 .cal-track-off{background:#E2E8F0;display:flex;align-items:center;justify-content:center;}
 .cal-off-label{font-size:12px;font-weight:600;color:#64748B;}
 .cal-week{display:grid;min-width:860px;border-top:1px solid #E2E8F0;}

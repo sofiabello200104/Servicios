@@ -715,7 +715,10 @@
     _capExtraRows = Array.isArray(extraRows) ? extraRows : [];
     if (opts.repopulateFilters !== false) populateCapFilters(tickets, _capExtraRows);
 
-    const filters = readCapFilters();
+    const novedades = window.SOFIA_NOVEDADES ? window.SOFIA_NOVEDADES.getAll() : [];
+    // Novedades (shared absences) ride along in filters: buildCapacidad and
+    // buildAgenda subtract them from capacity and block the calendar.
+    const filters = Object.assign(readCapFilters(), { novedades: novedades });
     const result = M.buildCapacidad(tickets, filters, _capExtraRows);
     const ticketStats = M.buildTicketStatsPorRecurso(tickets, filters);
 
@@ -723,6 +726,11 @@
     renderCapTable(result, filters);
     // Availability calendar: same filters, same render path (data load, filter change, Limpiar).
     if (window.SOFIA_CALENDAR) window.SOFIA_CALENDAR.renderCalendarSection(tickets, _capExtraRows, filters);
+    if (window.SOFIA_NOVEDADES) {
+      const names = Array.from(document.querySelectorAll('#filter-cap-recursos-list .cap-recurso-opt')).map((o) => o.value);
+      window.SOFIA_NOVEDADES.renderCard(filters, names);
+      window.SOFIA_NOVEDADES.ensureLoaded();
+    }
   }
 
   function rerenderCapWithCurrentFilters() {
@@ -1583,6 +1591,9 @@
       { title: 'En Actualizar Versión', accion: 'ACTUALIZAR VERSION', color: '#6D28D9' }
     ]
   });
+
+  // Novedades load/write -> re-render Capacidad with the fresh records.
+  if (window.SOFIA_NOVEDADES) window.SOFIA_NOVEDADES.setOnChange(rerenderCapWithCurrentFilters);
 
   window.SOFIA_RENDER = {
     renderResumen: renderResumen,

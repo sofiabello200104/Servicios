@@ -57,6 +57,9 @@ index.html                   Shell de la app (sidebar + topbar + vistas Resumen 
 assets/css/app.css           Paleta, cards, KPIs, slide-over, tabla, responsive, switch de vistas
 assets/js/mapper.js          Capa pura de datos (fechas, normalización, buildResumen, buildCapacidad, buildActivos, buildSegundoNivel) — dual Node/browser
 assets/js/data-sources.js    Registro + fetch + normalización de las 4 fuentes OData extra de Capacidad (Tarea, Tarea con Revisión, Seguimiento Cliente, Capacitación) — dual Node/browser
+assets/js/novedades.js       Tarjeta "Novedades" de Capacidad (lista, alta, baja, clave de edición) + llamadas a /api/novedades
+api/novedades.js             Función Vercel de novedades (GET / POST / DELETE)
+lib/novedades-core.js        Validación, clave de edición y almacenamiento (Redis REST o archivo) compartidos por Vercel y server.js
 assets/js/charts.js          Helpers de Chart.js (registry, kpiCard, doughnut, barChart, gauge, lineChart, data labels)
 assets/js/render.js          Renderizado de las cuatro vistas (filtros, KPIs, charts, tablas)
 assets/js/odata-client.js    Cliente fetch hacia /odata-proxy y /api/config/test
@@ -169,6 +172,49 @@ es mayor al inicio).
   Capacitación; las filas de fuentes extra no tienen Cliente/Proyecto/Hora
   Inicial-Final/Tiempo Real/Prioridad (esas columnas no existen en esas 4
   entidades) y se muestran como "—".
+
+### Novedades (vacaciones, días compensados, incapacidades, permisos)
+
+Tarjeta "Novedades" justo debajo del calendario de Capacidad. Las novedades se
+guardan en una base compartida, las ve todo el equipo y sobreviven a recargas.
+Cada una tiene recurso, tipo (Vacaciones, Día compensado, Incapacidad, Permiso,
+Otra novedad), rango de fechas, "todo el día" u horas (HH:MM) y observación.
+
+- **Efecto en la capacidad**: en cada día hábil del rango (lun-vie, sin festivos)
+  una novedad de todo el día resta las 7 h agendables del recurso; una parcial
+  resta solo las horas que cruzan las franjas 8:00-12:00 / 14:00-17:00. Novedades
+  solapadas no se restan dos veces. Fines de semana y festivos no cambian.
+  Capacidad Instalada, Horas Disponibles, % de uso y estado se recalculan (por
+  recurso y en el total).
+- **Calendario**: la vista diaria muestra la novedad como un bloque rayado ámbar
+  con su tipo y sin "espacio libre" debajo; las vistas semanal y mensual la
+  etiquetan y sus horas libres ya la excluyen. No cuenta como trabajo agendado.
+- **Lectura abierta, escritura con clave**: cualquiera puede ver las novedades;
+  agregar o eliminar exige la clave de edición (`SOFIA_NOVEDADES_KEY`), que la
+  interfaz pide una vez y recuerda en el navegador (localStorage). Si la variable
+  no está definida en el servidor, las escrituras se rechazan.
+- **API**: `GET /api/novedades` (lista), `POST /api/novedades` (cuerpo JSON,
+  cabecera `x-sofia-edit-key`), `DELETE /api/novedades?id=...`. El servidor
+  valida todo (tipo conocido, fechas AAAA-MM-DD, desde <= hasta, máx. 366 días,
+  horas HH:MM con inicio < fin, observación <= 500 caracteres, recurso 1-120).
+
+#### Configuración en Vercel (una sola vez)
+
+1. En el proyecto de Vercel: **Storage** > **Create Database** (o **Marketplace**)
+   > **Upstash Redis** (plan gratuito) y conéctalo a este proyecto para todos los
+   entornos que uses. Vercel agrega solas las variables `KV_REST_API_URL` y
+   `KV_REST_API_TOKEN` (también se aceptan `UPSTASH_REDIS_REST_URL` /
+   `UPSTASH_REDIS_REST_TOKEN`).
+2. **Settings** > **Environment Variables**: agrega `SOFIA_NOVEDADES_KEY` con una
+   clave larga y secreta (márcala como Sensitive) y compártela solo con quienes
+   deban editar.
+3. **Redeploy** el proyecto para que la función tome las variables.
+
+Sin el paso 1, la tarjeta muestra "El almacenamiento compartido no está
+configurado" y la capacidad sigue calculándose sin novedades. En local
+(`npm start`) se usa Redis si esas variables existen en el entorno; si no, un
+archivo `data/novedades.json` (no trackeado en git). Para escribir en local,
+arranca con `SOFIA_NOVEDADES_KEY=mi-clave npm start`.
 
 ### Filtros
 
@@ -706,7 +752,7 @@ igual que Primer Nivel de Atención — nunca `Recurso_Soporte`.
 npm test
 ```
 
-Ejecuta `test/mapper.test.js` con el test runner integrado de Node
+Ejecuta `test/mapper.test.js` y `test/novedades-core.test.js` con el test runner integrado de Node
 (`node:test` + `node:assert`), sin dependencias externas. También se puede
 abrir `test-runner.html` directamente en el navegador para la misma
 cobertura sobre `mapper.js` en ese entorno.

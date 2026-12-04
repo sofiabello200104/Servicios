@@ -143,6 +143,19 @@
     ]);
   }
 
+  function novedadTitle(n) {
+    return tip([
+      'Novedad: ' + n.tipo,
+      n.todoElDia ? 'Todo el día' : 'Horario: ' + fmtRange(n.start, n.end),
+      n.observacion ? 'Observación: ' + n.observacion : ''
+    ]);
+  }
+
+  // Distinct tipos of a day's novedades, for compact labels.
+  function novedadTipos(day) {
+    return Array.from(new Set((day.novedades || []).map((n) => n.tipo)));
+  }
+
   function dayTrackHtml(day, filterActive) {
     if (day.tipo !== 'laboral') {
       return '<div class="cal-track cal-track-off"><span class="cal-off-label">' + dayTypeLabel(day.tipo) + '</span></div>';
@@ -160,6 +173,11 @@
           '<span>Libre: ' + fmtRange(f.start, f.end) + ' (' + fmtDur(f.hours) + ')</span></div>';
       });
     }
+    // Novedades (vacaciones, permisos, ...): own block type, under booked work.
+    (day.novedades || []).forEach((n) => {
+      html += '<div class="cal-novedad" style="' + posStyle(n.start, n.end) + '" title="' + novedadTitle(n) + '">' +
+        '<span>' + escapeHtml(n.tipo) + '</span></div>';
+    });
     const placed = assignLanes(day.blocks);
     day.blocks.forEach((b, i) => {
       const dim = filterActive && !b.matchesFilter;
@@ -184,7 +202,8 @@
       const summary = day.tipo !== 'laboral'
         ? '<span class="cal-pill-status cal-pill-off">' + dayTypeLabel(day.tipo) + '</span>'
         : '<span class="cal-pill-status ' + escapeHtml(day.badgeClass) + '" title="' + escapeHtml(day.estado) + '">' + fmtDur(day.bookedHours) + ' ocup. · ' + Math.round(day.pct) + '%</span>' +
-          (state.showFree ? '<span class="cal-sum-free">' + fmtDur(day.availableHours) + ' disp.</span>' : '');
+          (state.showFree ? '<span class="cal-sum-free">' + fmtDur(day.availableHours) + ' disp.</span>' : '') +
+          (day.novedades && day.novedades.length ? '<span class="cal-sum-nov">' + escapeHtml(novedadTipos(day).join(', ')) + '</span>' : '');
       return '<div class="cal-row">' + resourceCell(r.recurso, day.color) + dayTrackHtml(day, filterActive) + '<div class="cal-rowsum">' + summary + '</div></div>';
     }).join('');
     return '<div class="cal-day">' + axis + rows + '</div>';
@@ -199,7 +218,8 @@
       shortDate(day.date) + ' · ' + day.estado,
       'Ocupado: ' + fmtDur(day.bookedHours) + ' de ' + fmtDur(day.capacidad) + ' (' + Math.round(day.pct) + '%)',
       'Disponible: ' + fmtDur(day.availableHours),
-      day.free.length ? 'Libre: ' + day.free.map((s) => fmtRange(s.start, s.end)).join(', ') : ''
+      day.free.length ? 'Libre: ' + day.free.map((s) => fmtRange(s.start, s.end)).join(', ') : '',
+      ...(day.novedades || []).map((n) => n.tipo + (n.todoElDia ? ' (todo el día)' : ' (' + fmtRange(n.start, n.end) + ')'))
     ]);
     let html = '<button type="button" class="cal-cell cal-cell-btn" data-cal-date="' + day.date + '" title="' + title + '">' +
       '<span class="cal-pill-status ' + escapeHtml(day.badgeClass) + '">' + fmtDur(day.bookedHours) + ' ocup.' +
@@ -208,6 +228,8 @@
       const shown = day.free.slice(0, 2).map((s) => '<span>' + fmtRange(s.start, s.end) + '</span>').join('');
       html += '<span class="cal-cell-free">' + shown + (day.free.length > 2 ? '<span>+' + (day.free.length - 2) + ' más</span>' : '') + '</span>';
     }
+    const nt = novedadTipos(day);
+    if (nt.length) html += '<span class="cal-cell-nov">' + escapeHtml(nt.join(', ')) + '</span>';
     return html + '</button>';
   }
 
@@ -235,22 +257,25 @@
     if (tipo !== 'laboral') {
       return '<div class="cal-mo-cell cal-mo-off">' + head + '<span class="cal-mo-tag">' + dayTypeLabel(tipo) + '</span></div>';
     }
-    let booked = 0, cap = 0, avail = 0, freeCount = 0;
+    let booked = 0, cap = 0, avail = 0, freeCount = 0, novCount = 0;
     agenda.recursos.forEach((r) => {
       const d = r.days[iso];
       booked += d.bookedHours; cap += d.capacidad; avail += d.availableHours;
       if (d.availableHours > 0) freeCount++;
+      if (d.novedades && d.novedades.length) novCount++;
     });
     const pct = cap > 0 ? booked / cap * 100 : 0;
     const st = M.capacityStatus(pct);
     const title = tip([
       shortDate(iso) + ' · ' + st.estado,
       'Equipo: ' + fmtDur(booked) + ' ocupadas de ' + fmtDur(cap) + ' (' + Math.round(pct) + '%)',
-      'Disponible: ' + fmtDur(avail)
+      'Disponible: ' + fmtDur(avail),
+      novCount ? 'Con novedad: ' + novCount + (novCount === 1 ? ' recurso' : ' recursos') : ''
     ]);
     return '<button type="button" class="cal-mo-cell cal-mo-btn" data-cal-date="' + iso + '" title="' + title + '">' + head +
       '<span class="cal-pill-status ' + escapeHtml(st.badgeClass) + '">' + Math.round(pct) + '% uso</span>' +
       (state.showFree ? '<span class="cal-mo-free">' + freeCount + ' recursos libres · ' + fmtDur(avail) + ' disp.</span>' : '') +
+      (novCount ? '<span class="cal-cell-nov">' + novCount + ' con novedad</span>' : '') +
       '</button>';
   }
 
@@ -272,6 +297,7 @@
       '<span><i class="cal-dot cal-dot-busy"></i>Ocupado</span>' +
       (state.showFree ? '<span><i class="cal-dot cal-dot-free"></i>Libre</span>' : '') +
       '<span><i class="cal-dot cal-dot-tramite"></i>Trámite</span>' +
+      '<span><i class="cal-dot cal-dot-novedad"></i>Novedad</span>' +
       '<span><i class="cal-dot cal-dot-off"></i>Festivo / no laboral</span>' +
       '</div>';
   }
