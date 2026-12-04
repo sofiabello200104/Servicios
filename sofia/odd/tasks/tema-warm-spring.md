@@ -39,7 +39,7 @@
   content expands, state in localStorage (try/catch), keyboard accessible
   (aria-expanded), existing mobile behaviour (`#sidebar-backdrop`) unchanged.
   Charts resize after toggling.
-- [ ] T2 Theme tokens + light sidebar + all UI accents (buttons, pills, badges,
+- [x] T2 Theme tokens + light sidebar + all UI accents (buttons, pills, badges,
   banners, filters, tables, calendar, novedades, KPI cards) across modules.
 - [ ] T3 Chart palette + status colors centralized and applied in every chart
   of every module (Dashboard central, Capacidad, Primer/Segundo Nivel,
@@ -51,3 +51,4 @@
 ## Progress
 - Branch `feat/tema-warm-spring` from main @ cca135f.
 - T1 done: hamburger toggles desktop collapse (body.sidebar-collapsed, localStorage sofia.sidebarCollapsed), aria-expanded, resize dispatched. npm test: 155+15 pass, 0 fail.
+- T2 done: warm tokens in :root, Tailwind config remaps slate-* to warm greys + brand-* teal scale, light sidebar, banners/chips/buttons/calendar/novedades restyled via tokens. npm test: 155+15 pass.

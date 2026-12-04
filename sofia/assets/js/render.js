@@ -575,7 +575,7 @@
           '<td>' + escapeHtml(r.fuente) + '</td>' +
           '</tr>'
         )).join('')
-      : '<tr><td colspan="' + DRILLDOWN_COLUMNS.length + '" style="text-align:center;color:#94A3B8;padding:12px;">Sin tickets para este recurso en el período y filtros actuales.</td></tr>';
+      : '<tr><td colspan="' + DRILLDOWN_COLUMNS.length + '" style="text-align:center;color:var(--ink-mute);padding:12px;">Sin tickets para este recurso en el período y filtros actuales.</td></tr>';
   }
 
   // Opens the single, reused drill-down modal (index.html) for one resource,
@@ -665,7 +665,7 @@
           '<div class="cap-card-stat"' + (r.horasEnFranjaTramite > 0
             ? ' title="Base ' + formatHoras(r.capacidadBase) + ' h + ' + formatHoras(r.horasEnFranjaTramite) + ' h agendadas en franjas de trámite"' : '') + '>' +
             '<dt>Capacidad</dt><dd>' + formatHoras(r.capacidad) + ' h' +
-            (r.horasEnFranjaTramite > 0 ? '<span class="block text-[10px] font-medium text-sky-700">+' + formatHoras(r.horasEnFranjaTramite) + ' h en trámite</span>' : '') +
+            (r.horasEnFranjaTramite > 0 ? '<span class="block text-[10px] font-medium text-brand-700">+' + formatHoras(r.horasEnFranjaTramite) + ' h en trámite</span>' : '') +
             '</dd></div>' +
           '<div class="cap-card-stat"><dt>Reservadas</dt><dd>' + formatHoras(r.reservadas) + ' h</dd></div>' +
           '<div class="cap-card-stat"><dt>Disponibles</dt><dd>' + formatHoras(r.disponibles) + ' h</dd></div>' +
@@ -1421,7 +1421,7 @@
           '<td>' + (r.asunto == null ? '—' : escapeHtml(r.asunto)) + '</td>' +
           '</tr>'
         )).join('')
-      : '<tr><td colspan="' + ACT_TABLE_COLUMNS.length + '" style="text-align:center;color:#94A3B8;padding:20px;">Sin tickets para los filtros seleccionados.</td></tr>';
+      : '<tr><td colspan="' + ACT_TABLE_COLUMNS.length + '" style="text-align:center;color:var(--ink-mute);padding:20px;">Sin tickets para los filtros seleccionados.</td></tr>';
   }
 
   function renderActTable(result) {

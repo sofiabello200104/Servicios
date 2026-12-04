@@ -6,6 +6,15 @@
 <title>SOFIA · Dashboard de Tickets</title>
 <link rel="icon" href="data:,">
 <script src="https://cdn.tailwindcss.com"></script>
+<script>
+  // Warm Spring theme for Tailwind utilities: neutrals (slate-*) become the warm
+  // greys and brand-* the teal scale. Keep in sync with :root in app.css.
+  tailwind.config = { theme: { extend: { colors: {
+    slate: { 50:'#FAF8F4', 100:'#F3EFE7', 200:'#E7E1D6', 300:'#D5CDBF', 400:'#9A9086', 500:'#7A7066',
+             600:'#5C544B', 700:'#453F38', 800:'#342E28', 900:'#2A2520' },
+    brand: { 50:'#E3F4F1', 200:'#BFE5E0', 500:'#00968A', 600:'#00968A', 700:'#0F6E68', 800:'#0F6E68' }
+  } } } };
+</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <!-- Only Tickets Activos needs on-bar data labels (see chart_recursos_servicios /
      chart_tickets_cliente / chart_tickets_accion_general in charts.js' barChart()
@@ -24,12 +33,12 @@
   <div id="sidebar-backdrop"></div>
 
   <!-- SIDEBAR -->
-  <aside id="sidebar" class="sidebar w-64 text-slate-300 flex flex-col fixed h-screen">
-    <div class="px-5 py-5 border-b border-white/5">
+  <aside id="sidebar" class="sidebar w-64 text-slate-600 flex flex-col fixed h-screen">
+    <div class="px-5 py-5 border-b border-slate-200">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl grad-blue flex items-center justify-center font-bold text-white shadow-lg shadow-sky-500/30">S</div>
+        <div class="w-10 h-10 rounded-xl grad-blue flex items-center justify-center font-bold text-white shadow-md">S</div>
         <div>
-          <div class="text-white font-bold leading-none">SOFIA</div>
+          <div class="text-slate-900 font-bold leading-none">SOFIA</div>
           <div class="text-[11px] text-slate-400 mt-1">Dashboard de Tickets</div>
         </div>
       </div>
@@ -37,33 +46,33 @@
 
     <nav class="flex-1 py-3 px-2 scrollbar overflow-y-auto">
       <div class="text-[10px] uppercase tracking-wider text-slate-500 px-3 py-2">Vistas</div>
-      <a data-view="resumen" class="nav-item active flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-slate-300">
+      <a data-view="resumen" class="nav-item active flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-slate-600">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2 4 4 8-8 4 4"/></svg>
         Dashboard central
       </a>
-      <a data-view="capacidad" class="nav-item flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-slate-300">
+      <a data-view="capacidad" class="nav-item flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-slate-600">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V9m6 8V5M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
         Capacidad y Rendimiento
       </a>
-      <a data-view="activos" class="nav-item flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-slate-300">
+      <a data-view="activos" class="nav-item flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-slate-600">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
         Primer Nivel de Atención
       </a>
-      <a data-view="segundo-nivel" class="nav-item flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-slate-300">
+      <a data-view="segundo-nivel" class="nav-item flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-slate-600">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         Segundo Nivel de Atención
       </a>
-      <a data-view="correspondencia" class="nav-item flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-slate-300">
+      <a data-view="correspondencia" class="nav-item flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-slate-600">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l9 6 9-6M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"/></svg>
         Correspondencia Recibida
       </a>
       <!-- Más vistas se agregarán acá a medida que el dashboard crezca. -->
     </nav>
 
-    <div class="px-5 py-3 border-t border-white/5 text-[11px] text-slate-400">
+    <div class="px-5 py-3 border-t border-slate-200 text-[11px] text-slate-400">
       <div class="flex items-center justify-between">
         <span>Fuente</span>
-        <span class="text-slate-300 font-medium">ID12086_Tickets_medidor</span>
+        <span class="text-slate-700 font-medium">ID12086_Tickets_medidor</span>
       </div>
     </div>
   </aside>
@@ -88,7 +97,7 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
           Parametrización
         </button>
-        <button id="btn-actualizar-datos" class="px-3 py-2 text-sm font-medium text-white grad-blue rounded-lg flex items-center gap-2 shadow shadow-sky-500/30">
+        <button id="btn-actualizar-datos" class="px-3 py-2 text-sm font-medium text-white grad-blue rounded-lg flex items-center gap-2 shadow-sm">
           <svg class="w-4 h-4 spin-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
           Actualizar datos
         </button>
@@ -108,7 +117,7 @@
       </section>
       <section id="empty-state" class="card p-8 max-w-xl mx-auto text-center" style="display:none">
         <div class="icon-wrap mx-auto mb-4">
-          <svg class="w-7 h-7" fill="none" stroke="#0369A1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <svg class="w-7 h-7" fill="none" stroke="#0F6E68" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
         </div>
         <h2 id="empty-state-title" class="text-lg font-bold text-slate-900">El dashboard necesita configuración OData</h2>
         <p id="empty-state-text" class="text-sm text-slate-500 mt-2">
@@ -256,8 +265,8 @@
         <p class="text-[11px] text-slate-500 mb-2" id="semaforo-legend"></p>
 
         <!-- Calculation memo banner -->
-        <div id="cap-calculo-banner" class="flex items-start gap-2 bg-sky-50 border border-sky-200 rounded-xl px-4 py-2.5 mb-6 text-[11px] text-sky-800">
-          <svg class="w-4 h-4 shrink-0 mt-0.5 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div id="cap-calculo-banner" class="flex items-start gap-2 bg-brand-50 border border-brand-200 rounded-xl px-4 py-2.5 mb-6 text-[11px] text-brand-800">
+          <svg class="w-4 h-4 shrink-0 mt-0.5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           <div class="space-y-1">
             <p><strong>Memoria de cálculo:</strong> La Capacidad Instalada se determina multiplicando los días hábiles del periodo seleccionado por la jornada operativa neta diaria asignada a cada recurso activo.</p>
             <p><strong>Horario agendable:</strong> de lunes a viernes se toman las franjas de 8:00 a.m. a 12:00 m. y de 2:00 p.m. a 5:00 p.m., destinadas a las conexiones; es decir, cada recurso tiene 7 horas diarias para agendar.</p>
@@ -505,8 +514,8 @@
         <div id="kpi-row-act" class="card-loading-target grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-3"></div>
 
         <!-- Nota sobre fechas futuras: mismo estilo que la Memoria de cálculo de Capacidad -->
-        <div id="act-fechas-banner" class="flex items-start gap-2 bg-sky-50 border border-sky-200 rounded-xl px-4 py-2.5 mb-6 text-[11px] text-sky-800">
-          <svg class="w-4 h-4 shrink-0 mt-0.5 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div id="act-fechas-banner" class="flex items-start gap-2 bg-brand-50 border border-brand-200 rounded-xl px-4 py-2.5 mb-6 text-[11px] text-brand-800">
+          <svg class="w-4 h-4 shrink-0 mt-0.5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           <div class="space-y-1">
             <p><strong>Nota sobre fechas:</strong> el rango filtra por la fecha desde la que cada requerimiento está activo en su acción actual (Realizar: Fecha Soporte Inicial; Entrega Final: Fecha Entrega Inicial; Cierre: Fecha Entrega Final o Soporte Final). En Realizar esa fecha es la programada para el soporte, por eso puede haber tickets con fechas posteriores a hoy: si el rango «hasta» no llega a esas fechas, quedan fuera del conteo.</p>
             <p id="act-fechas-detalle" hidden></p>
