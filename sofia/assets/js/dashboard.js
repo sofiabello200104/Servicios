@@ -9,10 +9,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var S = { tickets: [], accion: null, proceso: null, nivel: 'todos', wired: false };
 
-  var SERIE_COLOR = {
-    REALIZAR: '#2563EB', 'ENTREGA FINAL': '#0EA5E9', CIERRE: '#10B981',
-    'REVISION CALIDAD': '#A855F7', 'REVISION DEV': '#F59E0B', 'REVISION SOLUCION': '#EC4899'
-  };
+  var T = window.SOFIA_THEME;
+  var SERIE_COLOR = T.accion;
   var ACCION_LABEL = {
     REALIZAR: 'Realizar', 'AGENDA ENTREGA FINAL': 'Agendar Entrega Final', 'ENTREGA FINAL': 'Entrega Final', CIERRE: 'Cierre',
     'REVISION CALIDAD': 'Revisión Calidad', 'REVISION DEV': 'Revisión Dev', 'REVISION SOLUCION': 'Revisión Solución', 'ACTUALIZA VERSION': 'Actualizar Versión'
@@ -43,18 +41,18 @@
   function renderCards(d) {
     var c = d.cards;
     $('dash-cards-top').innerHTML =
-      card({ kind: 'todos', title: 'Tickets activos', count: c.activos, color: '#0F172A', active: !S.accion && !S.proceso, sub: 'Primer + Segundo Nivel' }) +
-      card({ kind: 'proceso', value: 'Mantenimiento', title: 'Mantenimiento', count: c.mantenimiento, color: '#0369A1', active: S.proceso === 'Mantenimiento', sub: 'Proceso' }) +
-      card({ kind: 'proceso', value: 'Implementación', title: 'Implementación', count: c.implementacion, color: '#7C3AED', active: S.proceso === 'Implementación', sub: 'Proceso' });
+      card({ kind: 'todos', title: 'Tickets activos', count: c.activos, color: T.ink, active: !S.accion && !S.proceso, sub: 'Primer + Segundo Nivel' }) +
+      card({ kind: 'proceso', value: 'Mantenimiento', title: 'Mantenimiento', count: c.mantenimiento, color: T.proceso.Mantenimiento, active: S.proceso === 'Mantenimiento', sub: 'Proceso' }) +
+      card({ kind: 'proceso', value: 'Implementación', title: 'Implementación', count: c.implementacion, color: T.proceso['Implementación'], active: S.proceso === 'Implementación', sub: 'Proceso' });
     var primer = c.acciones.filter(function (a) { return a.nivel === 'primer'; });
     var segundo = c.acciones.filter(function (a) { return a.nivel === 'segundo'; });
     function row(list, color) {
       return list.map(function (a) {
-        return card({ kind: 'accion', value: a.accion, title: labelAccion(a.accion), count: a.value, color: SERIE_COLOR[a.accion] || color, active: S.accion === a.accion });
+        return card({ kind: 'accion', value: a.accion, title: labelAccion(a.accion), count: a.value, color: T.accionColor(a.accion), active: S.accion === a.accion });
       }).join('');
     }
-    $('dash-cards-primer').innerHTML = row(primer, '#2563EB') || '<p class="text-xs text-slate-400">Sin tickets</p>';
-    $('dash-cards-segundo').innerHTML = row(segundo, '#A855F7') || '<p class="text-xs text-slate-400">Sin tickets</p>';
+    $('dash-cards-primer').innerHTML = row(primer, T.nivel.primer) || '<p class="text-xs text-slate-400">Sin tickets</p>';
+    $('dash-cards-segundo').innerHTML = row(segundo, T.nivel.segundo) || '<p class="text-xs text-slate-400">Sin tickets</p>';
     document.querySelectorAll('#resumen-content .dash-card').forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.dataset.kind, v = b.dataset.value;
@@ -71,7 +69,7 @@
     document.querySelectorAll('#dash-nivel button').forEach(function (b) { b.classList.toggle('active', b.dataset.nivel === S.nivel); });
     var disp = L.series.filter(function (s) { return s.disponible; });
     var datasets = disp.map(function (s) {
-      return { label: labelAccion(s.accion) + ' (' + fmt.format(s.total) + ')', data: s.data, borderColor: SERIE_COLOR[s.accion], backgroundColor: SERIE_COLOR[s.accion],
+      return { label: labelAccion(s.accion) + ' (' + fmt.format(s.total) + ')', data: s.data, borderColor: T.accionColor(s.accion), backgroundColor: T.accionColor(s.accion),
                pointRadius: L.labels.length > 60 ? 0 : 2, tension: 0.25 };
     });
     C.lineChart('chart-dash-linea', datasets, {
@@ -97,11 +95,11 @@
     C.barChart(id, [{ label: 'Tickets', data: list.map(function (x) { return x.value; }),
       backgroundColor: list.map(function (x, i) { return i === 0 ? color : color + 'B3'; }), borderRadius: 4, borderSkipped: false, maxBarThickness: 16 }], {
       horizontal: true, labels: labels, legend: false, layout: { padding: { right: 28 } },
-      dataLabels: { color: '#334155', font: { size: 11, weight: '700' }, offset: 6 },
+      dataLabels: { color: T.ink, font: { size: 11, weight: '700' }, offset: 6 },
       tooltipOpts: { callbacks: { title: function (it) { return labels[it[0].dataIndex]; } } },
       xOpts: { display: false, beginAtZero: true },
       yOpts: { grid: { display: false }, border: { display: false }, afterFit: function (sc) { sc.width = 160; },
-               ticks: { autoSkip: false, color: '#475569', font: { size: 11 }, callback: function (v) { return short(labels[v] || '', 22); } } }
+               ticks: { autoSkip: false, color: T.inkSoft, font: { size: 11 }, callback: function (v) { return short(labels[v] || '', 22); } } }
     });
     C.chartEmptyState(id, !list.length, 'Sin tickets para los filtros seleccionados');
   }
@@ -110,7 +108,7 @@
   // Recuento de Tickets. d.ticketStats comes from the same filtered set as
   // the tops (M.buildDashboardCentral). Long names are truncated on the axis
   // (full name in the tooltip) and the box widens so labels never overlap.
-  var STATS_COLORS = { promedio: '#0099FF', recuento: '#002299' };
+  var STATS_COLORS = T.stats;
   var STATS_PX_PER_RESOURCE = 84;
   var fmtMin = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -142,7 +140,7 @@
     ], {
       labels: labels, dataLabels: true,
       xOpts: { ticks: { autoSkip: false, font: { size: 11 }, maxRotation: 0, minRotation: 0 } },
-      yOpts: { beginAtZero: true, grace: '12%', title: { display: true, text: 'Minutos / Tickets', color: '#94A3B8', font: { size: 11 } } },
+      yOpts: { beginAtZero: true, grace: '12%', title: { display: true, text: 'Minutos / Tickets', color: T.inkMute, font: { size: 11 } } },
       tooltipOpts: { callbacks: {
         title: function (items) { return fullNames[items[0].dataIndex]; },
         label: function (item) {
@@ -178,9 +176,9 @@
     renderChips();
     renderCards(d);
     renderLinea(d);
-    topChart('chart-dash-top-clientes', d.topClientes, '#0EA5E9', true);
-    topChart('chart-dash-top-primer', d.topRecursosPrimer, '#2563EB');
-    topChart('chart-dash-top-calidad', d.topRecursosCalidad, '#A855F7');
+    topChart('chart-dash-top-clientes', d.topClientes, T.brand, true);
+    topChart('chart-dash-top-primer', d.topRecursosPrimer, T.nivel.primer);
+    topChart('chart-dash-top-calidad', d.topRecursosCalidad, T.nivel.segundo);
     renderTicketStats(d);
   }
 

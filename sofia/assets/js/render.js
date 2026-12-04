@@ -8,15 +8,16 @@
 
   const M = window.SOFIA_MAPPER;
   const C = window.SOFIA_CHARTS;
+  const T = window.SOFIA_THEME;
 
   const MONTHS_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   // Per-card accent color, same fixed slot every render (no dependence on
   // object key order) -- ids come straight from buildResumen's RESUMEN_CARD_DEFS.
   const RESUMEN_CARD_COLORS = {
     activos: C.COLORS.brand,
-    calidad: C.COLORS.violet,
-    implementacion: C.COLORS.ok,
-    mantenimiento: C.COLORS.warn
+    calidad: T.nivel.segundo,
+    implementacion: T.proceso['Implementación'],
+    mantenimiento: T.proceso.Mantenimiento
   };
 
   let _allTickets = [];
@@ -131,7 +132,7 @@
     C.barChart('chart-resumen-top-recursos-sn', [{
       label: 'Tickets',
       data: resumen.topRecursosSegundoNivel.map((r) => r.count),
-      backgroundColor: C.COLORS.violet
+      backgroundColor: T.nivel.segundo
     }], {
       horizontal: true, legend: false, labels: recursoShort,
       yOpts: { ticks: { autoSkip: false, font: { size: 11 } } },
@@ -813,19 +814,19 @@
   // Shared look for the two "ranked list" bar charts in Tickets Activos
   // (recursos servicios + cliente), so they read as one component. Any
   // style change goes here, not in the individual chart calls.
-  const LIST_BAR_COLOR = '#0284C7';
+  const LIST_BAR_COLOR = T.brand;
   const LIST_BAR_DATASET = { backgroundColor: LIST_BAR_COLOR, barThickness: 12, borderRadius: 0 };
   const LIST_BAR_LAYOUT = { padding: { top: 10, right: 30, bottom: 10, left: 10 } };
   const LIST_BAR_CATEGORY_AXIS = {
     grid: { display: false, drawTicks: false },
     border: { display: true, color: LIST_BAR_COLOR, width: 1.5 },
-    ticks: { autoSkip: false, padding: 12, color: '#334155', font: { size: 10.5, weight: '400', lineHeight: 1.2 } }
+    ticks: { autoSkip: false, padding: 12, color: T.ink, font: { size: 10.5, weight: '400', lineHeight: 1.2 } }
   };
   const LIST_BAR_VALUE_AXIS = {
-    grid: { color: '#E2E8F0' },
-    ticks: { precision: 0, color: '#64748B', font: { size: 11 } }
+    grid: { color: T.line },
+    ticks: { precision: 0, color: T.inkSoft, font: { size: 11 } }
   };
-  const LIST_BAR_DATA_LABELS = { anchor: 'end', align: 'end', offset: 6, color: '#1E293B', font: { size: 11, weight: '400' } };
+  const LIST_BAR_DATA_LABELS = { anchor: 'end', align: 'end', offset: 6, color: T.ink, font: { size: 11, weight: '400' } };
 
   function truncateLabel(text, maxChars) {
     const s = String(text || '');
@@ -863,7 +864,7 @@
     const count = (accion) => result.porAccion
       .filter((a) => sameAccion(a.label, accion))
       .reduce((s, a) => s + a.value, 0);
-    const cards = [activoKpiCard('Tickets Activos', formatEntero(result.kpis.totalAcciones), '#1E293B')];
+    const cards = [activoKpiCard('Tickets Activos', formatEntero(result.kpis.totalAcciones), T.ink)];
     ACT_ACCION_CARDS.forEach((c) => {
       const value = opciones.find((o) => sameAccion(o, c.accion)) || c.accion;
       const selected = _actSelectedAcciones.indexOf(value) !== -1;
@@ -874,7 +875,7 @@
         ' title="Clic para filtrar ' + escapeHtml(value) + '"' +
         ' style="' + (selected ? '--tw-ring-color:' + c.color + ';' : '') + (faded ? 'opacity:.55;' : '') + '">' +
         '<div class="text-[12px] font-semibold text-slate-700 leading-tight">' + c.title + '</div>' +
-        '<div class="mt-3 text-2xl font-extrabold kpi-num" style="color:' + c.color + ';">' + formatEntero(count(c.accion)) + '</div>' +
+        '<div class="mt-3 text-2xl font-extrabold kpi-num" style="color:var(--ink);">' + formatEntero(count(c.accion)) + '</div>' +
         '</button>'
       );
     });
@@ -1044,7 +1045,7 @@
       layout: LIST_BAR_LAYOUT,
       yOpts: clienteAxis,
       xOpts: Object.assign({}, LIST_BAR_VALUE_AXIS, {
-        title: { display: true, text: 'Total Tickets Activos', color: '#94A3B8', font: { size: 11 } }
+        title: { display: true, text: 'Total Tickets Activos', color: T.inkMute, font: { size: 11 } }
       }),
       tooltipOpts: {
         callbacks: {
@@ -1571,10 +1572,10 @@
     equipo: null,
     aliases: { 'AGENDAR ENTREGA FINAL': 'AGENDA ENTREGA FINAL' },
     cards: [
-      { title: 'En Realizar', accion: 'REALIZAR', color: '#2563EB' },
-      { title: 'En Cierre', accion: 'CIERRE', color: '#0EA5E9' },
-      { title: 'En Entrega Final', accion: 'ENTREGA FINAL', color: '#0284C7' },
-      { title: 'Por Agendar Entrega Final', accion: 'AGENDAR ENTREGA FINAL', color: '#A855F7' }
+      { title: 'En Realizar', accion: 'REALIZAR', color: T.accionColor('REALIZAR') },
+      { title: 'En Cierre', accion: 'CIERRE', color: T.accionColor('CIERRE') },
+      { title: 'En Entrega Final', accion: 'ENTREGA FINAL', color: T.accionColor('ENTREGA FINAL') },
+      { title: 'Por Agendar Entrega Final', accion: 'AGENDAR ENTREGA FINAL', color: T.accionColor('AGENDAR ENTREGA FINAL') }
     ]
   });
 
@@ -1585,10 +1586,10 @@
     equipo: null,
     aliases: { 'ACTUALIZAR VERSION': 'ACTUALIZA VERSION' },
     cards: [
-      { title: 'En Revisión Calidad', accion: 'REVISION CALIDAD', color: '#A855F7' },
-      { title: 'En Revisión Dev', accion: 'REVISION DEV', color: '#8B5CF6' },
-      { title: 'En Revisión Solución', accion: 'REVISION SOLUCION', color: '#9333EA' },
-      { title: 'En Actualizar Versión', accion: 'ACTUALIZAR VERSION', color: '#6D28D9' }
+      { title: 'En Revisión Calidad', accion: 'REVISION CALIDAD', color: T.accionColor('REVISION CALIDAD') },
+      { title: 'En Revisión Dev', accion: 'REVISION DEV', color: T.accionColor('REVISION DEV') },
+      { title: 'En Revisión Solución', accion: 'REVISION SOLUCION', color: T.accionColor('REVISION SOLUCION') },
+      { title: 'En Actualizar Versión', accion: 'ACTUALIZAR VERSION', color: T.accionColor('ACTUALIZAR VERSION') }
     ]
   });
 

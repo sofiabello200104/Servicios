@@ -1,6 +1,10 @@
 (function () {
   'use strict';
 
+  // Shared palette (assets/js/theme.js): window.SOFIA_THEME in the browser,
+  // require() under Node so the tests see the same values.
+  var THEME = (typeof window !== 'undefined' && window.SOFIA_THEME) || require('./theme.js');
+
   // Pure data-shaping layer for the ID12086_Tickets_medidor ticket feed.
   // No DOM access anywhere in this file — it runs unmodified in Node (tests,
   // and potentially server-side aggregation later) and in the browser, via
@@ -369,10 +373,10 @@
   }
 
   /* ==================== Categorical palette ====================
-     Reference project's own PRODUCTO_COLORS — kept verbatim per the
-     dataviz-vs-reference-palette tie-break rule (reference wins on values). */
-  var PRODUCTO_COLORS = ['#0EA5E9', '#6D28D9', '#F97316', '#1D4ED8', '#EC4899', '#0D9488', '#84CC16', '#B45309'];
-  var PRODUCTO_COLOR_OTROS = '#94A3B8';
+     Warm Spring categorical order (theme.js), fixed and never cycled; the
+     seventh and later products fold into the neutral "Otros" color. */
+  var PRODUCTO_COLORS = THEME.categorical.slice();
+  var PRODUCTO_COLOR_OTROS = THEME.other;
 
   /* ==================== normalizeTickets ==================== */
 
@@ -653,14 +657,13 @@
     }
   };
 
-  // badgeClass values copied verbatim from especificacion_ui_dashboard.tabla_detalle.regla_badges
-  // (spec v2) — the table/KPI badges use these Tailwind classes directly
-  // instead of the inline hex-derived style spec v1 used.
+  // badgeClass values are semaforo CSS classes (app.css .badge-*); colorBadge comes
+  // from the shared status palette (theme.js).
   var UMBRALES = [
-    { estado: 'Alta Disponibilidad', rangoMin: 0, rangoMax: 69.99, colorBadge: '#3B82F6', badgeClass: 'bg-blue-100 text-blue-800', descripcion: 'El recurso cuenta con espacio libre suficiente para nuevas asignaciones' },
-    { estado: 'Óptimo', rangoMin: 70.0, rangoMax: 85.0, colorBadge: '#10B981', badgeClass: 'bg-green-100 text-green-800', descripcion: 'Rango ideal de ocupación operativa' },
-    { estado: 'Límite', rangoMin: 85.01, rangoMax: 100.0, colorBadge: '#F59E0B', badgeClass: 'bg-yellow-100 text-yellow-800', descripcion: 'Capacidad casi completada, riesgo de saturación ante nuevos requerimientos' },
-    { estado: 'Saturado', rangoMin: 100.01, rangoMax: null, colorBadge: '#EF4444', badgeClass: 'bg-red-100 text-red-800', descripcion: 'Horas asignadas exceden la capacidad neta disponible del periodo' }
+    { estado: 'Alta Disponibilidad', rangoMin: 0, rangoMax: 69.99, colorBadge: THEME.status.info.color, badgeClass: 'badge-info', descripcion: 'El recurso cuenta con espacio libre suficiente para nuevas asignaciones' },
+    { estado: 'Óptimo', rangoMin: 70.0, rangoMax: 85.0, colorBadge: THEME.status.ok.color, badgeClass: 'badge-ok', descripcion: 'Rango ideal de ocupación operativa' },
+    { estado: 'Límite', rangoMin: 85.01, rangoMax: 100.0, colorBadge: THEME.status.warn.color, badgeClass: 'badge-warn', descripcion: 'Capacidad casi completada, riesgo de saturación ante nuevos requerimientos' },
+    { estado: 'Saturado', rangoMin: 100.01, rangoMax: null, colorBadge: THEME.status.bad.color, badgeClass: 'badge-bad', descripcion: 'Horas asignadas exceden la capacidad neta disponible del periodo' }
   ];
 
   function round4(n) {
@@ -1566,22 +1569,11 @@
   var ACTIVOS_CALIDAD_ACCIONES = ['REVISION EN PLANTA', 'REVISION CALIDAD', 'REVISION DEV', 'REVISION SOLUCION', 'ACTUALIZA VERSION', 'ACTUALIZAR VERSION'];
 
   // Per-bar color mapping for "Tickets Abiertos por Acción (General)",
-  // copied verbatim from the UI spec. An active accion outside both buckets
-  // above (counts toward the total only) falls back to the neutral gray.
-  var ACTIVOS_ACCION_COLORS = {
-    REALIZAR: '#2563EB',
-    'ENTREGA FINAL': '#38BDF8',
-    CIERRE: '#0EA5E9',
-    'AGENDA ENTREGA FINAL': '#C084FC',
-    'AGENDAR ENTREGA FINAL': '#C084FC',
-    'REVISION DEV': '#8B5CF6',
-    'REVISION CALIDAD': '#A855F7',
-    'REVISION SOLUCION': '#9333EA',
-    'REVISION EN PLANTA': '#7E22CE',
-    'ACTUALIZA VERSION': '#6D28D9',
-    'ACTUALIZAR VERSION': '#6D28D9' // alias of ACTUALIZA VERSION, same color slot
-  };
-  var ACTIVOS_ACCION_COLOR_FALLBACK = '#94A3B8';
+  // taken from the shared theme (series color follows the accion). Acciones
+  // without their own color (and any outside both buckets) fold into the
+  // neutral gray.
+  var ACTIVOS_ACCION_COLORS = THEME.accion;
+  var ACTIVOS_ACCION_COLOR_FALLBACK = THEME.other;
 
   // { label: count } -> [{label, value}], sorted desc by value -- shared by
   // every buildActivos series (recursosServicios/porCliente/porAccion/porProducto).

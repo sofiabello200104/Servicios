@@ -11,8 +11,10 @@
   var PAGE = 10;
   var ROW_H = 30;
   var LABEL_W = 160;
-  var BRAND = '#0EA5E9', BRAND_DEEP = '#0369A1';
-  var AVATAR = ['#0EA5E9', '#6366F1', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6', '#14B8A6', '#F97316'];
+  var T = window.SOFIA_THEME;
+  var BRAND = T.brand, BRAND_DEEP = T.brandDeep;
+  // Avatars carry initials next to the name: one brand color, no identity cycling.
+  var AVATAR = [T.brandDeep];
   var $ = function (id) { return document.getElementById(id); };
 
   var S = { items: [], loaded: false, loading: false, error: null, wired: false, page: 1,
@@ -82,14 +84,14 @@
     }], {
       horizontal: true, labels: labels, legend: false,
       layout: { padding: { right: 8 } },
-      dataLabels: { color: '#334155', font: { size: 11, weight: '700' }, offset: 6 },
+      dataLabels: { color: T.ink, font: { size: 11, weight: '700' }, offset: 6 },
       tooltipOpts: { callbacks: { title: function (items) { return labels[items[0].dataIndex]; } } },
       xOpts: { display: false, beginAtZero: true },
       yOpts: { grid: { display: false }, border: { display: false },
                // Ancho fijo de etiquetas: mismas proporciones en las tres gráficas
                // y sin que Chart.js recorte el texto por la izquierda.
                afterFit: function (scale) { scale.width = LABEL_W; },
-               ticks: { autoSkip: false, color: '#475569', font: { size: 11 }, padding: 6,
+               ticks: { autoSkip: false, color: T.inkSoft, font: { size: 11 }, padding: 6,
                         callback: function (v) { return short(labels[v] || '', 22); } } },
       onClick: function (e, els) { if (els.length) toggle(key, labels[els[0].index]); }
     });

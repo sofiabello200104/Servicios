@@ -7,7 +7,8 @@
   // needs — no multi-area nav, no analisis buttons, no vendor-specific
   // formatting helpers.
 
-  const COLORS = { brand: '#0EA5E9', brandDeep: '#0369A1', ok: '#10B981', warn: '#F59E0B', bad: '#EF4444', violet: '#8B5CF6', pink: '#EC4899', ink: '#0F172A', mute: '#94A3B8', line: '#E2E8F0' };
+  const T = window.SOFIA_THEME;
+  const COLORS = { brand: T.brand, brandDeep: T.brandDeep, ok: T.status.ok.color, warn: T.status.warn.color, bad: T.status.bad.color, violet: T.categorical[5], pink: T.categorical[3], ink: T.ink, mute: T.inkMute, line: T.line };
 
   // Reference project's own categorical palette for products — single
   // source of truth lives in mapper.js (PRODUCTO_COLORS/PRODUCTO_COLOR_OTROS)
@@ -96,8 +97,8 @@
         labels: safe.map((_, i) => i),
         datasets: [{
           data: noData ? safe.map(() => 0) : safe,
-          borderColor: noData ? '#CBD5E1' : color,
-          backgroundColor: noData ? 'rgba(203,213,225,.15)' : color + '22',
+          borderColor: noData ? T.lineStrong : color,
+          backgroundColor: noData ? 'rgba(213,205,191,.15)' : color + '22',
           fill: true, tension: .35, pointRadius: 0, borderWidth: 2, spanGaps: true
         }]
       },
@@ -111,7 +112,7 @@
 
   /* ============================ Chart helpers ============================ */
   Chart.defaults.font.family = "'Inter',sans-serif";
-  Chart.defaults.color = '#475569';
+  Chart.defaults.color = T.inkSoft;
   Chart.defaults.font.size = 11;
   Chart.defaults.plugins.tooltip.cornerRadius = 8;
   // chartjs-plugin-datalabels (Tickets Activos only) -- registered globally
@@ -124,8 +125,8 @@
   }
   // Recessive gridlines per dataviz guidance: light, desaturated, never
   // competing with the data ink.
-  const gridLight = { grid: { color: 'rgba(226,232,240,0.55)' }, border: { display: false }, ticks: { color: '#94A3B8' } };
-  const tooltipBase = { backgroundColor: '#0F172A', padding: 10, titleFont: { size: 12 }, bodyFont: { size: 11 } };
+  const gridLight = { grid: { color: 'rgba(231,225,214,0.6)' }, border: { display: false }, ticks: { color: T.inkMute } };
+  const tooltipBase = { backgroundColor: T.ink, padding: 10, titleFont: { size: 12 }, bodyFont: { size: 11 } };
 
   // opts.dataLabels: true, or a chartjs-plugin-datalabels config object to
   // merge over the default (value shown just past the bar's end). Only
@@ -136,7 +137,7 @@
     const custom = opts.dataLabels === true ? {} : opts.dataLabels;
     return Object.assign({
       display: true,
-      color: '#334155',
+      color: T.ink,
       font: { size: 10, weight: '600' },
       anchor: 'end',
       align: 'end',

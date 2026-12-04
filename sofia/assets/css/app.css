@@ -309,3 +309,9 @@ input[type="date"].filter-select{min-width:150px;}
 .cal-mo-off .cal-mo-num{color:var(--ink-mute);}
 .cal-mo-tag{font-size:10px;font-weight:600;color:var(--ink-soft);}
 .cal-mo-free{font-size:10px;color:var(--ok-ink);font-weight:600;line-height:1.3;}
+
+/* ===== Estado (semáforo) badges: soft fill + ink text, always next to the label ===== */
+.badge-info{background:var(--info-soft);color:var(--info-ink);}
+.badge-ok{background:var(--ok-soft);color:var(--ok-ink);}
+.badge-warn{background:var(--warn-soft);color:var(--warn-ink);}
+.badge-bad{background:var(--bad-soft);color:var(--bad-ink);}

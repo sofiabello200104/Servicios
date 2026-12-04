@@ -461,10 +461,10 @@ test('capacityStatus bands match umbrales_semaforo, including boundaries', () =>
   assert.equal(mapper.capacityStatus(85.01).estado, 'Límite');
   assert.equal(mapper.capacityStatus(100).estado, 'Límite');
   assert.equal(mapper.capacityStatus(100.01).estado, 'Saturado');
-  assert.equal(mapper.capacityStatus(69.99).color, '#3B82F6');
-  assert.equal(mapper.capacityStatus(70).color, '#10B981');
-  assert.equal(mapper.capacityStatus(85.01).color, '#F59E0B');
-  assert.equal(mapper.capacityStatus(100.01).color, '#EF4444');
+  assert.equal(mapper.capacityStatus(69.99).color, '#3F72AF');
+  assert.equal(mapper.capacityStatus(70).color, '#2E8B57');
+  assert.equal(mapper.capacityStatus(85.01).color, '#B07A00');
+  assert.equal(mapper.capacityStatus(100.01).color, '#C0392B');
 });
 
 /* -------- buildCapacidad -------- */
@@ -606,17 +606,17 @@ test('normalizeTickets maps known Cliente spelling variants to one canonical nam
 /* ==================== Spec v2: badgeClass (Tailwind) ==================== */
 
 test('capacityStatus returns the Tailwind badge classes from tabla_detalle.regla_badges', () => {
-  assert.equal(mapper.capacityStatus(50).badgeClass, 'bg-blue-100 text-blue-800');
-  assert.equal(mapper.capacityStatus(75).badgeClass, 'bg-green-100 text-green-800');
-  assert.equal(mapper.capacityStatus(90).badgeClass, 'bg-yellow-100 text-yellow-800');
-  assert.equal(mapper.capacityStatus(120).badgeClass, 'bg-red-100 text-red-800');
+  assert.equal(mapper.capacityStatus(50).badgeClass, 'badge-info');
+  assert.equal(mapper.capacityStatus(75).badgeClass, 'badge-ok');
+  assert.equal(mapper.capacityStatus(90).badgeClass, 'badge-warn');
+  assert.equal(mapper.capacityStatus(120).badgeClass, 'badge-bad');
 });
 
 test('buildCapacidad porRecurso rows and kpis carry the same badgeClass as capacityStatus', () => {
   const tickets = mapper.normalizeTickets([rawTicketWithHours({ ID: 1, Recurso_Soporte: 'Ana Perez' })]);
   const resumen = mapper.buildCapacidad(tickets, { from: '2026-03-02', to: '2026-03-02' });
-  assert.equal(resumen.kpis.badgeClass, 'bg-blue-100 text-blue-800');
-  assert.equal(resumen.porRecurso[0].badgeClass, 'bg-blue-100 text-blue-800');
+  assert.equal(resumen.kpis.badgeClass, 'badge-info');
+  assert.equal(resumen.porRecurso[0].badgeClass, 'badge-info');
 });
 
 /* ==================== Spec v2: buildCapacidad recursos[]/cliente filters ==================== */
@@ -1252,11 +1252,11 @@ test('buildActivos porAccion groups the whole active universe by accion (upperca
   const result = mapper.buildActivos(tickets, {});
   const byLabel = Object.fromEntries(result.porAccion.map((a) => [a.label, a]));
   assert.equal(byLabel['REALIZAR'].value, 2);
-  assert.equal(byLabel['REALIZAR'].color, '#2563EB');
+  assert.equal(byLabel['REALIZAR'].color, '#00968A');
   assert.equal(byLabel['CIERRE'].value, 1);
-  assert.equal(byLabel['CIERRE'].color, '#0EA5E9');
+  assert.equal(byLabel['CIERRE'].color, '#6577D4');
   assert.equal(byLabel['ALGO RARO'].value, 1);
-  assert.equal(byLabel['ALGO RARO'].color, '#94A3B8'); // fallback
+  assert.equal(byLabel['ALGO RARO'].color, '#9A9086'); // fallback
   assert.equal(result.porAccion[0].label, 'REALIZAR'); // sorted desc
 });
 
