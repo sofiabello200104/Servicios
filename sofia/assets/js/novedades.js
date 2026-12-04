@@ -189,6 +189,7 @@
     const picked = Array.isArray(state.filters.recursos) ? state.filters.recursos : [];
     if (prev && state.recursos.indexOf(prev) !== -1) sel.value = prev;
     else if (picked.length === 1 && state.recursos.indexOf(picked[0]) !== -1) sel.value = picked[0];
+    if (recursoCombo) recursoCombo.sync();
   }
 
   // Called by render.js on every Capacidad render: filters = readCapFilters()
@@ -324,7 +325,7 @@
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', onModalKey);
-    el('nov-recurso').focus();
+    el('nov-recurso-input').focus();
   }
 
   function closeModal() {
@@ -349,9 +350,13 @@
     }
   }
 
+  // Searchable Recurso field (combobox.js) over the hidden #nov-recurso.
+  let recursoCombo = null;
+
   function wire() {
     const card = el('cap-novedades');
     if (!card) return;
+    recursoCombo = window.SOFIA_COMBOBOX.wire(el('nov-recurso'), el('nov-recurso-input'), el('nov-recurso-listbox'));
     el('nov-open-btn').addEventListener('click', openModal);
     el('nov-modal').addEventListener('click', (e) => {
       if (e.target.closest('[data-nov-close]')) closeModal();

@@ -301,98 +301,20 @@
 
   // Input text and enabled state follow the <select>. Called after the
   // options are rebuilt and after any programmatic value change.
+  let _capClienteCombo = null;
   function syncClienteCombo() {
-    const sel = document.getElementById('filter-cap-cliente');
-    const input = document.getElementById('filter-cap-cliente-input');
-    if (!sel || !input) return;
-    const opt = sel.options[sel.selectedIndex];
-    input.disabled = sel.disabled;
-    input.value = opt ? opt.textContent : '';
+    if (_capClienteCombo) _capClienteCombo.sync();
   }
 
-  let _capClienteComboWired = false;
   function wireCapClienteCombobox() {
-    if (_capClienteComboWired) return;
+    if (_capClienteCombo) return;
     const sel = document.getElementById('filter-cap-cliente');
     const input = document.getElementById('filter-cap-cliente-input');
     const box = document.getElementById('filter-cap-cliente-listbox');
     if (!sel || !input || !box) return;
-    _capClienteComboWired = true;
-    let active = -1;
-
-    function setOpen(open) {
-      box.hidden = !open;
-      input.setAttribute('aria-expanded', String(open));
-      if (!open) active = -1;
-    }
-
-    function visibleOptions() { return Array.from(box.querySelectorAll('.combo-option')); }
-
-    function setActive(i) {
-      const opts = visibleOptions();
-      if (!opts.length) { active = -1; return; }
-      active = (i + opts.length) % opts.length;
-      opts.forEach((el, n) => el.classList.toggle('active', n === active));
-      opts[active].scrollIntoView({ block: 'nearest' });
-    }
-
-    // query '' lists everything; otherwise only the matching options.
-    function renderList(query) {
-      const rows = Array.from(sel.options).filter((o) => M.textMatchesQuery(o.textContent, query));
-      box.innerHTML = rows.length
-        ? rows.map((o) => (
-            '<div class="multi-select-option combo-option" role="option" data-value="' + escapeHtml(o.value) + '"' +
-            ' aria-selected="' + (o.value === sel.value) + '">' + escapeHtml(o.textContent) + '</div>'
-          )).join('')
-        : '<div class="combo-empty">Sin coincidencias</div>';
-      active = -1;
-    }
-
-    function openList(query) {
-      if (input.disabled) return;
-      renderList(query || '');
-      setOpen(true);
-    }
-
-    function choose(value) {
-      const changed = sel.value !== value;
-      sel.value = value;
-      syncClienteCombo();
-      setOpen(false);
-      // Same event the native <select> fired, so the existing listener in
-      // app.js (onCapClienteChange: Proyecto cascade + rerender) runs.
-      if (changed) sel.dispatchEvent(new Event('change'));
-    }
-
-    // Focusing lists everything and selects the text, so typing replaces it.
-    input.addEventListener('focus', () => { if (!input.disabled) { input.select(); openList(''); } });
-    input.addEventListener('click', () => { if (box.hidden) openList(''); });
-    input.addEventListener('input', () => openList(input.value));
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (box.hidden) openList('');
-        setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        const opts = visibleOptions();
-        // Enter with nothing highlighted picks the only match, if unique.
-        const pick = active >= 0 ? opts[active] : (opts.length === 1 ? opts[0] : null);
-        if (pick) choose(pick.dataset.value);
-      } else if (e.key === 'Escape') {
-        setOpen(false);
-        syncClienteCombo();
-      }
-    });
-    // mousedown (not click) so it lands before the input's blur.
-    box.addEventListener('mousedown', (e) => {
-      const opt = e.target.closest('.combo-option');
-      if (!opt) return;
-      e.preventDefault();
-      choose(opt.dataset.value);
-    });
-    // Leaving the field without picking restores the current selection.
-    input.addEventListener('blur', () => { setOpen(false); syncClienteCombo(); });
+    // The change event it re-fires is handled by app.js (onCapClienteChange:
+    // Proyecto cascade + rerender).
+    _capClienteCombo = window.SOFIA_COMBOBOX.wire(sel, input, box);
   }
 
   function populateCapFilters(tickets, extraRows) {

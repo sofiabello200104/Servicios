@@ -337,8 +337,14 @@
           </div>
           <form id="nov-form" class="flex flex-wrap items-end gap-3 mt-4" novalidate>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-recurso">Recurso</label>
-              <select id="nov-recurso" class="filter-select"><option value="">Selecciona un recurso...</option></select>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-recurso-input">Recurso</label>
+              <!-- Searchable combobox (assets/js/combobox.js); the hidden <select>
+                   keeps the value read by the form. -->
+              <div class="multi-select" id="nov-recurso-combo">
+                <input type="text" id="nov-recurso-input" class="filter-select" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="nov-recurso-listbox" autocomplete="off" placeholder="Escribe para buscar..." />
+                <div class="multi-select-panel" id="nov-recurso-listbox" role="listbox" hidden></div>
+                <select id="nov-recurso" hidden tabindex="-1" aria-hidden="true"><option value="">Selecciona un recurso...</option></select>
+              </div>
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-tipo">Tipo</label>
@@ -800,6 +806,7 @@
 <script src="assets/js/mapper.js"></script>
 <script src="assets/js/odata-client.js"></script>
 <script src="assets/js/data-sources.js"></script>
+<script src="assets/js/combobox.js"></script>
 <script src="assets/js/novedades.js"></script>
 <script src="assets/js/charts.js"></script>
 <script src="assets/js/render.js"></script>
