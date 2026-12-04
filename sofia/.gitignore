@@ -1,2 +1,4 @@
 node_modules/
 data/config.json
+data/novedades.json
+data/novedades.json.tmp

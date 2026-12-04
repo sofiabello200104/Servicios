@@ -11,11 +11,13 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const { URL } = require('url');
+const novedades = require('./lib/novedades-core');
 
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const CONFIG_PATH = path.join(DATA_DIR, 'config.json');
 const SAMPLE_PATH = path.join(DATA_DIR, 'sample-tickets.json');
+const NOVEDADES_PATH = path.join(DATA_DIR, 'novedades.json');
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
 // TLS: when certs/key.pem + certs/cert.pem exist the server speaks HTTPS,
@@ -149,13 +151,13 @@ function sendJson(res, status, obj) {
   res.end(body);
 }
 
-function readJsonBody(req) {
+function readJsonBody(req, maxBytes) {
   return new Promise((resolve, reject) => {
     let raw = '';
     let size = 0;
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > 1e6) { reject(new Error('Body demasiado grande.')); req.destroy(); return; }
+      if (size > (maxBytes || 1e6)) { reject(new Error('Body demasiado grande.')); req.destroy(); return; }
       raw += chunk;
     });
     req.on('end', () => {
@@ -424,6 +426,23 @@ function handleSampleGet(req, res) {
   });
 }
 
+/* Shared novedades registry: same handler as api/novedades.js. Redis when the
+   KV_/UPSTASH_ REST env vars are set, otherwise data/novedades.json. */
+async function handleNovedades(req, res) {
+  const parsed = new URL(req.url, 'http://localhost');
+  let body = null;
+  if (req.method === 'POST') {
+    try { body = await readJsonBody(req, novedades.MAX_BODY_BYTES); }
+    catch (e) { return sendJson(res, 400, { ok: false, reason: 'invalid_body' }); }
+  }
+  const result = await novedades.handleRequest(
+    { method: req.method, headers: req.headers, query: { id: parsed.searchParams.get('id') }, body },
+    novedades.resolveStore(process.env, NOVEDADES_PATH),
+    process.env.SOFIA_NOVEDADES_KEY
+  );
+  sendJson(res, result.status, result.body);
+}
+
 /* ==================== Router ==================== */
 
 function requestHandler(req, res) {
@@ -436,6 +455,7 @@ function requestHandler(req, res) {
   // function at api/odata-proxy.js); /odata-proxy is kept for older callers.
   if ((urlPath === '/odata-proxy' || urlPath === '/api/odata-proxy') && req.method === 'GET') return handleODataProxyGet(req, res);
   if (urlPath === '/api/sample' && req.method === 'GET') return handleSampleGet(req, res);
+  if (urlPath === '/api/novedades') return handleNovedades(req, res);
 
   if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res);
 
