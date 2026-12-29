@@ -810,6 +810,42 @@ igual que Primer Nivel de Atención — nunca `Recurso_Soporte`.
    `filtered` tras cambiar Recurso/Accion se descarta automáticamente en
    `render.js` para no mostrar una selección obsoleta.
 
+## Vista: Flujo
+
+El OData es una foto del momento (acción y recurso actuales, sin historial),
+así que el historial se construye guardando **una foto diaria** y comparándola
+con la anterior. El historial empieza el día de la primera foto; si un ticket
+cambia dos veces el mismo día, solo se ve el cambio neto entre fotos.
+
+**Flujo oficial** (`FLUJO_ACCIONES` en `assets/js/flujo-core.js`):
+CREAR → REALIZAR → REVISION CALIDAD → REVISION DEV → REVISION SOLUCION →
+ACTUALIZAR VERSION → AGENDA ENTREGA FINAL → ENTREGA FINAL → CIERRE.
+Cada cambio se clasifica como `siguiente`, `salto`, `retroceso`,
+`fuera_de_lista` (acción que no está en el flujo) o `reasignacion` (misma
+acción, otro recurso). Fuera de flujo = salto, retroceso o fuera de lista.
+
+**Qué muestra:** inventario inicial / llegaron / salieron / final por recurso,
+evolución diaria, matriz de movimientos entre acciones, traspasos entre
+recursos, movimientos fuera de flujo, tiempo de permanencia por acción
+(solo estadías completas observadas) y tickets con más reasignaciones.
+Filtros como Primer Nivel (Recurso, Cliente, Producto, Proceso, fechas y las 9
+acciones del flujo).
+
+**Piezas:**
+- `assets/js/flujo-core.js` — lógica pura (UMD: navegador y Node), con tests
+  en `test/flujo-core.test.js`.
+- `lib/flujo-snapshot.js`, `lib/flujo-store.js`, `lib/flujo-api.js`,
+  `lib/odata-fetch.js` — foto, almacenamiento (Upstash Redis, claves
+  `sofia:flujo:*`; local `data/flujo/`) y handlers.
+- `api/flujo.js` (GET `?desde&hasta`, requiere sesión) y
+  `api/flujo-snapshot.js` (POST con sesión = botón "Tomar foto ahora";
+  GET del Vercel Cron con `Authorization: Bearer CRON_SECRET`).
+- Cron en `vercel.json`: `0 11 * * *` (06:00 Colombia).
+
+**Configuración en Vercel:** crear la variable `CRON_SECRET` (Secret, texto
+largo aleatorio). Sin ella el cron es rechazado; el botón manual sigue
+funcionando con la sesión.
+
 ## Tests
 
 ```bash
