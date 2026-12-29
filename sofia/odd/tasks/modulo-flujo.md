@@ -20,8 +20,8 @@ The OData feed (ID12086_Tickets_medidor, the only source, confirmed by the owner
 - Limitation (accepted): history starts the day the job first runs; multiple changes within one day collapse into one.
 
 ## Scope / tasks
-- [ ] T1 `lib/flujo-core.js` (pure): flow constants + aliases, classify transition, compact snapshot, diff -> events, daily counts, aggregations for the UI (per-person inventory over a range, daily series, matrices, out-of-flow list, dwell time, reassignment ranking). Tests in `test/flujo-core.test.js`, wired into `npm test`.
-- [ ] T2 Storage + API: Redis/file store, `api/flujo-snapshot.js` (cron or session), `api/flujo.js` (GET range data, session-protected via `lib/vercel-auth.js`), `server.js` local routes, `vercel.json` routes/functions/crons. Tests for store + handlers.
+- [x] T1 `lib/flujo-core.js` (pure): flow constants + aliases, classify transition, compact snapshot, diff -> events, daily counts, aggregations for the UI (per-person inventory over a range, daily series, matrices, out-of-flow list, dwell time, reassignment ranking). Tests in `test/flujo-core.test.js`, wired into `npm test`.
+- [x] T2 Storage + API: Redis/file store, `api/flujo-snapshot.js` (cron or session), `api/flujo.js` (GET range data, session-protected via `lib/vercel-auth.js`), `server.js` local routes, `vercel.json` routes/functions/crons. Tests for store + handlers.
 - [ ] T3 UI module "Flujo": sidebar entry, view, filters (Primer Nivel style), KPIs, charts (theme palette via `SOFIA_THEME`, dataviz rules), tables, "Tomar foto ahora", empty state explaining history starts on first snapshot.
 - [ ] T4 README section + owner setup (CRON_SECRET in Vercel) + production check.
 
@@ -39,6 +39,8 @@ The OData feed (ID12086_Tickets_medidor, the only source, confirmed by the owner
 
 ## Progress
 - Created 2026-12-29.
+- T1 done (7d9509f): single UMD source `assets/js/flujo-core.js` (browser `window.SOFIA_FLUJO`, served by the protected `api/page.js` allowlist), `lib/flujo-core.js` re-exports it for functions. `test/flujo-core.test.js` 23/23. Mapper now also exports `recursoAsignado` and `resolveRecursoDisplayNames`.
+- T2 done (27b0ec2): `lib/flujo-store.js` (Redis + `data/flujo/`), `lib/flujo-snapshot.js` (`runSnapshot`, idempotent per Bogota day via last+base), `lib/flujo-api.js`, `lib/odata-fetch.js`, `api/flujo.js`, `api/flujo-snapshot.js`, `server.js` routes, `vercel.json` routes/functions/cron (`0 11 * * *`). `test/flujo-api.test.js` 21/21; `npm test` all suites green. Measured: synthetic 5,000 active tickets -> packed snapshot ~122 KB (state last+base ~244 KB, under Upstash 1 MB), packed day counts ~17 KB (~3 KB gzip).
 
 ## Next step
-T1.
+T3 (UI). Owner setup still pending: CRON_SECRET in Vercel (T4).
