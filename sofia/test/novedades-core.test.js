@@ -177,3 +177,25 @@ test('resolveStore prefers Redis env (either naming), then file, then null', () 
   assert.equal(core.resolveStore({ KV_REST_API_URL: 'https://a' }, 'f.json').kind, 'file');
   assert.equal(core.resolveStore({}, null), null);
 });
+
+/* ==================== Retiro / Reintegro (single date) ==================== */
+
+test('validateNovedad accepts Retiro/Reintegro with one date, ignoring hasta/hours/range limit', () => {
+  for (const tipo of ['Retiro', 'Reintegro']) {
+    const r = core.validateNovedad({ recurso: 'Ana Ruiz', tipo, desde: '2026-12-15' });
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.value, { recurso: 'Ana Ruiz', tipo, desde: '2026-12-15', hasta: '2026-12-15', todoElDia: true, horaInicio: null, horaFin: null, observacion: '' });
+  }
+  const extra = core.validateNovedad({ recurso: 'Ana Ruiz', tipo: 'Retiro', desde: '2026-12-15', hasta: '2030-01-01', todoElDia: false, horaInicio: '08:00', horaFin: '09:00' });
+  assert.equal(extra.ok, true);
+  assert.equal(extra.value.hasta, '2026-12-15');
+  assert.equal(extra.value.todoElDia, true);
+  assert.equal(extra.value.horaInicio, null);
+});
+
+test('validateNovedad requires a valid desde for Retiro/Reintegro and keeps the range limit elsewhere', () => {
+  assert.equal(core.validateNovedad({ recurso: 'Ana Ruiz', tipo: 'Retiro' }).ok, false);
+  assert.equal(core.validateNovedad({ recurso: 'Ana Ruiz', tipo: 'Reintegro', desde: '2026-02-30' }).ok, false);
+  assert.equal(core.validateNovedad({ ...good, hasta: '2028-01-01' }).ok, false);
+  assert.equal(core.validateNovedad({ ...good, tipo: 'Permiso' }).ok, true);
+});

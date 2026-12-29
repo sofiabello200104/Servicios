@@ -11,7 +11,9 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const TIPOS = ['Vacaciones', 'Día compensado', 'Incapacidad', 'Permiso', 'Otra novedad'];
+const TIPOS = ['Vacaciones', 'Día compensado', 'Incapacidad', 'Permiso', 'Otra novedad', 'Retiro', 'Reintegro'];
+// Single-date status events: only `desde`; stored as a one-day, all-day record.
+const TIPOS_ESTADO = ['Retiro', 'Reintegro'];
 const REDIS_HASH_KEY = 'sofia:novedades';
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_RANGE_DAYS = 366;
@@ -49,11 +51,14 @@ function validateNovedad(input) {
 
   if (!TIPOS.includes(input.tipo)) errors.push('Tipo de novedad no válido.');
 
+  const esEstado = TIPOS_ESTADO.includes(input.tipo);
   const desdeMs = parseIsoDate(input.desde);
-  const hastaMs = parseIsoDate(input.hasta);
-  if (desdeMs == null) errors.push('Fecha "desde" inválida (AAAA-MM-DD).');
+  // Retiro/Reintegro carry one date: hasta mirrors desde and there is no range limit.
+  const hasta = esEstado ? input.desde : input.hasta;
+  const hastaMs = esEstado ? desdeMs : parseIsoDate(input.hasta);
+  if (desdeMs == null) errors.push(esEstado ? 'Fecha inválida (AAAA-MM-DD).' : 'Fecha "desde" inválida (AAAA-MM-DD).');
   if (hastaMs == null) errors.push('Fecha "hasta" inválida (AAAA-MM-DD).');
-  if (desdeMs != null && hastaMs != null) {
+  if (!esEstado && desdeMs != null && hastaMs != null) {
     if (desdeMs > hastaMs) errors.push('"Desde" no puede ser posterior a "hasta".');
     else if ((hastaMs - desdeMs) / 86400000 + 1 > MAX_RANGE_DAYS) errors.push('El rango no puede superar ' + MAX_RANGE_DAYS + ' días.');
   }
@@ -61,7 +66,9 @@ function validateNovedad(input) {
   let todoElDia = true;
   let horaInicio = null;
   let horaFin = null;
-  if (typeof input.todoElDia !== 'boolean') {
+  if (esEstado) {
+    todoElDia = true;
+  } else if (typeof input.todoElDia !== 'boolean') {
     errors.push('"todoElDia" debe ser verdadero o falso.');
   } else {
     todoElDia = input.todoElDia;
@@ -90,7 +97,7 @@ function validateNovedad(input) {
   if (errors.length) return { ok: false, errors };
   return {
     ok: true,
-    value: { recurso, tipo: input.tipo, desde: input.desde, hasta: input.hasta, todoElDia, horaInicio, horaFin, observacion }
+    value: { recurso, tipo: input.tipo, desde: input.desde, hasta, todoElDia, horaInicio, horaFin, observacion }
   };
 }
 
@@ -228,7 +235,7 @@ async function handleRequest(req, store, editKey) {
 }
 
 module.exports = {
-  TIPOS, MAX_BODY_BYTES, REDIS_HASH_KEY,
+  TIPOS, TIPOS_ESTADO, MAX_BODY_BYTES, REDIS_HASH_KEY,
   parseIsoDate, validateNovedad, buildRecord, checkEditKey, sortNovedades,
   redisStore, fileStore, resolveStore, handleRequest
 };

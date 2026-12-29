@@ -958,6 +958,101 @@
     return round4(h);
   }
 
+  /* ---- Retiro / Reintegro (employment status events) ----
+     Single-date events, NOT ordinary absences: per recurso they define
+     inactive intervals. Retiro D1 -> inactive from D1; the next Reintegro D2
+     ends it (inactive D1..D2-1). A Reintegro while active and a Retiro while
+     already inactive have no effect. Two events on the same date: the one
+     created later (creadoEn) wins. Capacity is 0 on inactive days. */
+
+  var NOVEDAD_ESTADO_TIPOS = ['Retiro', 'Reintegro'];
+
+  function isEstadoNovedad(n) {
+    return !!n && NOVEDAD_ESTADO_TIPOS.indexOf(n.tipo) !== -1;
+  }
+
+  function novedadRecursoKey(name) { return recursoGroupKey(toTitleCase(String(name || ''))); }
+
+  function prevIsoDate(iso) {
+    var d = asUTCDate(iso);
+    d.setUTCDate(d.getUTCDate() - 1);
+    return isoDate(d);
+  }
+
+  // inactiveIntervals(novedades, recurso) -> [{ from: 'YYYY-MM-DD', to:
+  // 'YYYY-MM-DD' | null }] sorted, to = null while still retired.
+  function inactiveIntervals(novedades, recurso) {
+    if (!Array.isArray(novedades) || !novedades.length) return [];
+    var key = novedadRecursoKey(recurso);
+    var events = [];
+    novedades.forEach(function (n, idx) {
+      if (!isEstadoNovedad(n) || typeof n.desde !== 'string' || !asUTCDate(n.desde)) return;
+      if (novedadRecursoKey(n.recurso) !== key) return;
+      events.push({ tipo: n.tipo, date: n.desde, creadoEn: n.creadoEn || '', idx: idx });
+    });
+    events.sort(function (a, b) {
+      return a.date < b.date ? -1 : a.date > b.date ? 1
+        : a.creadoEn < b.creadoEn ? -1 : a.creadoEn > b.creadoEn ? 1 : a.idx - b.idx;
+    });
+    // Same-day conflicts: keep only the last (latest created) event per date.
+    var perDay = events.filter(function (e, i) { return i === events.length - 1 || events[i + 1].date !== e.date; });
+    var out = [];
+    var open = null;
+    perDay.forEach(function (e) {
+      if (e.tipo === 'Retiro' && !open) open = { from: e.date, to: null };
+      else if (e.tipo === 'Reintegro' && open) {
+        open.to = prevIsoDate(e.date);
+        out.push(open);
+        open = null;
+      }
+    });
+    if (open) out.push(open);
+    return out;
+  }
+
+  // isRecursoActiveOn(novedades, recurso, date): false on retired days.
+  function isRecursoActiveOn(novedades, recurso, date) {
+    var d = asUTCDate(date);
+    if (!d) return true;
+    var iso = isoDate(d);
+    return !inactiveIntervals(novedades, recurso).some(function (i) {
+      return iso >= i.from && (i.to == null || iso <= i.to);
+    });
+  }
+
+  // isRecursoInactiveWholePeriod(novedades, recurso, from, to): every calendar
+  // day of the inclusive period is inside one inactive interval.
+  function isRecursoInactiveWholePeriod(novedades, recurso, from, to) {
+    var f = asUTCDate(from), t = asUTCDate(to);
+    if (!f || !t) return false;
+    var fi = isoDate(f), ti = isoDate(t);
+    return inactiveIntervals(novedades, recurso).some(function (i) {
+      return i.from <= fi && (i.to == null || i.to >= ti);
+    });
+  }
+
+  // Base capacity (hours) of the inclusive period counting only active days.
+  function activeBaseCapacity(novedades, recurso, from, to) {
+    var f = asUTCDate(from), t = asUTCDate(to);
+    var intervals = inactiveIntervals(novedades, recurso);
+    if (!intervals.length) return periodCapacity(f, t);
+    var total = 0;
+    var cursor = f;
+    intervals.forEach(function (i) {
+      var iFrom = asUTCDate(i.from), iTo = i.to ? asUTCDate(i.to) : null;
+      if (iTo && iTo.getTime() < cursor.getTime()) return;
+      if (iFrom.getTime() > t.getTime()) return;
+      if (iFrom.getTime() > cursor.getTime()) {
+        var end = new Date(iFrom.getTime()); end.setUTCDate(end.getUTCDate() - 1);
+        total += periodCapacity(cursor, end.getTime() < t.getTime() ? end : t);
+      }
+      if (iTo) { cursor = new Date(iTo.getTime()); cursor.setUTCDate(cursor.getUTCDate() + 1); }
+      else cursor = new Date(t.getTime() + 86400000);
+    });
+    if (cursor.getTime() <= t.getTime()) total += periodCapacity(cursor, t);
+    return round4(total);
+  }
+
   // novedadesForDay(novedades, recurso, date, extraHolidays) -> the novedades of
   // `recurso` covering that day as [{ id, tipo, observacion, todoElDia, start,
   // end, hours }] (start/end = the shown range; hours = part inside the
@@ -972,7 +1067,7 @@
     var key = recursoGroupKey(toTitleCase(String(recurso || '')));
     var out = [];
     novedades.forEach(function (n) {
-      if (!n || typeof n.desde !== 'string' || typeof n.hasta !== 'string') return;
+      if (!n || isEstadoNovedad(n) || typeof n.desde !== 'string' || typeof n.hasta !== 'string') return;
       if (iso < n.desde || iso > n.hasta) return;
       if (recursoGroupKey(toTitleCase(String(n.recurso || ''))) !== key) return;
       var start, end;
@@ -1006,11 +1101,15 @@
     if (!f || !t || !Array.isArray(novedades) || !novedades.length) return 0;
     var key = recursoGroupKey(toTitleCase(String(recurso || '')));
     var relevant = novedades.filter(function (n) {
-      return n && recursoGroupKey(toTitleCase(String(n.recurso || ''))) === key;
+      return n && !isEstadoNovedad(n) && recursoGroupKey(toTitleCase(String(n.recurso || ''))) === key;
     });
     if (!relevant.length) return 0;
+    // Retired days already have 0 capacity: absences there subtract nothing.
+    var intervals = inactiveIntervals(novedades, recurso);
     var total = 0;
     for (var cur = new Date(f.getTime()); cur.getTime() <= t.getTime(); cur.setUTCDate(cur.getUTCDate() + 1)) {
+      var iso = isoDate(cur);
+      if (intervals.some(function (i) { return iso >= i.from && (i.to == null || iso <= i.to); })) continue;
       total += novedadBlockedHours(relevant, recurso, cur);
     }
     return round4(total);
@@ -1071,6 +1170,9 @@
     });
     var team = Object.keys(teamSet).sort();
     if (!isAllSelector(filters.recursos)) team = filters.recursos.filter(function (r) { return teamSet[r]; });
+    // Resources retired for the WHOLE period are not part of the team (their
+    // booked history, if any, no longer shows as capacity).
+    team = team.filter(function (r) { return !isRecursoInactiveWholePeriod(filters.novedades, r, from, to); });
 
     // Cliente/Proyecto empty bucket is labelled "Sin proyecto" in this view
     // (Resumen's normalizeTickets already fills empty Proyecto as the
@@ -1122,13 +1224,15 @@
       rows.push({ recurso: recurso, proyecto: 'Sin proyecto', date: r.fecha, hours: r.horas, fuente: r.fuente });
     });
 
-    var capacidadBase = periodCapacity(from, to);
+    // Base capacity counts only the days each recurso is active (Retiro/Reintegro).
+    var capacidadBaseByRecurso = {};
+    team.forEach(function (r) { capacidadBaseByRecurso[r] = activeBaseCapacity(filters.novedades, r, from, to); });
     // Novedades (vacaciones, incapacidad, ...) remove that recurso's blocked
     // working hours from its capacity. Optional: filters.novedades.
     var novedadesByRecurso = {};
     team.forEach(function (r) { novedadesByRecurso[r] = novedadPeriodHours(filters.novedades, r, from, to); });
     function capacidadDe(recurso) {
-      return round4(Math.max(0, capacidadBase + (tramiteByRecurso[recurso] || 0) - (novedadesByRecurso[recurso] || 0)));
+      return round4(Math.max(0, capacidadBaseByRecurso[recurso] + (tramiteByRecurso[recurso] || 0) - (novedadesByRecurso[recurso] || 0)));
     }
     var capacidadTotal = round4(team.reduce(function (s, r) { return s + capacidadDe(r); }, 0));
     var reservadasTotal = round4(rows.reduce(function (s, r) { return s + r.hours; }, 0));
@@ -1146,7 +1250,7 @@
       var pct = capacidadPorRecurso > 0 ? round4(reservadas / capacidadPorRecurso * 100) : 0;
       var estado = capacityStatus(pct);
       return {
-        recurso: recurso, capacidad: capacidadPorRecurso, capacidadBase: capacidadBase,
+        recurso: recurso, capacidad: capacidadPorRecurso, capacidadBase: capacidadBaseByRecurso[recurso],
         horasEnFranjaTramite: round4(tramiteByRecurso[recurso] || 0),
         horasNovedades: round4(novedadesByRecurso[recurso] || 0), reservadas: reservadas,
         disponibles: disponibles, saturadas: saturadas, pct: pct,
@@ -1267,6 +1371,8 @@
     });
     var team = Object.keys(teamSet).sort();
     if (!isAllSelector(filters.recursos)) team = filters.recursos.filter(function (r) { return teamSet[r]; });
+    // Resources retired for the whole visible range get no calendar row.
+    team = team.filter(function (r) { return !isRecursoInactiveWholePeriod(novedades, r, from, to); });
     var blocksByRecurso = {};
     team.forEach(function (r) { blocksByRecurso[r] = []; });
 
@@ -1308,27 +1414,31 @@
       var byDay = {};
       blocksByRecurso[recurso].forEach(function (b) { (byDay[b.date] = byDay[b.date] || []).push(b); });
       var daysOut = {};
+      var retiros = inactiveIntervals(novedades, recurso);
       days.forEach(function (iso) {
         var tipo = dayType(iso, extraHolidays);
         var laboral = tipo === 'laboral';
+        // Retired days: no capacity and no free time; booked blocks stay as history.
+        var inactive = retiros.some(function (i) { return iso >= i.from && (i.to == null || iso <= i.to); });
         var blocks = (byDay[iso] || []).slice().sort(function (a, b) { return a.start - b.start || a.end - b.end; });
         var busy = mergeIntervals(blocks.map(function (b) { return [b.start, b.end]; }));
         // Novedades block free time but are not booked work (own block type).
-        var novs = laboral ? novedadesForDay(novedades, recurso, iso, extraHolidays) : [];
+        var novs = laboral && !inactive ? novedadesForDay(novedades, recurso, iso, extraHolidays) : [];
         var novBusy = mergeIntervals(novs.map(function (n) { return [n.start, n.end]; }));
-        var free = laboral ? freeSlots(mergeIntervals(busy.concat(novBusy))) : [];
+        var free = laboral && !inactive ? freeSlots(mergeIntervals(busy.concat(novBusy))) : [];
         var booked = sumIntervals(busy);
         // Same rule as buildCapacidad: hours booked inside the franjas de
         // trámite extend that day's capacity; novedades reduce it.
         var tramite = laboral ? busy.reduce(function (s, i) { return s + tramiteOverlapHours(iso, i[0], i[1]); }, 0) : 0;
-        var capacidad = laboral
+        var capacidad = laboral && !inactive
           ? round4(Math.max(0, JORNADA.lunesAJueves.capacidadNetaAgendableHoras + tramite - novedadBlockedHours(novedades, recurso, iso, extraHolidays)))
           : 0;
         var available = round4(free.reduce(function (s, f) { return s + f.hours; }, 0));
         var pct = capacidad > 0 ? round4(booked / capacidad * 100) : 0;
         var estado = capacityStatus(pct);
         daysOut[iso] = {
-          date: iso, tipo: tipo, blocks: blocks, novedades: novs, busy: busy, free: free,
+          date: iso, tipo: tipo, inactive: inactive, estadoLaboral: inactive ? 'Retirado' : 'Activo',
+          blocks: blocks, novedades: novs, busy: busy, free: free,
           capacidad: capacidad, bookedHours: booked, availableHours: available, pct: pct,
           estado: estado.estado, color: estado.color, badgeClass: estado.badgeClass
         };
@@ -2226,6 +2336,9 @@
     novedadesForDay: novedadesForDay,
     novedadBlockedHours: novedadBlockedHours,
     novedadPeriodHours: novedadPeriodHours,
+    inactiveIntervals: inactiveIntervals,
+    isRecursoActiveOn: isRecursoActiveOn,
+    isRecursoInactiveWholePeriod: isRecursoInactiveWholePeriod,
     buildAgenda: buildAgenda,
     buildTicketStatsPorRecurso: buildTicketStatsPorRecurso,
     statsPorRecursoDeTickets: statsPorRecursoDeTickets,

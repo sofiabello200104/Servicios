@@ -2077,3 +2077,109 @@ test('buildAgenda ignores novedades on weekends and when none are passed', () =>
   assert.deepEqual(none.novedades, []);
   assert.equal(none.capacidad, 7);
 });
+
+/* -------- Retiro / Reintegro (employment status) -------- */
+
+let estadoSeq = 0;
+const estado = (tipo, desde, extra) => Object.assign({
+  id: 'e' + (++estadoSeq), recurso: 'Ana Ruiz', tipo, desde, hasta: desde, todoElDia: true,
+  horaInicio: null, horaFin: null, observacion: '', creadoEn: '2026-11-01T10:00:00.000Z'
+}, extra);
+
+test('inactiveIntervals supports retiro -> reintegro -> retiro cycles', () => {
+  const list = [estado('Retiro', '2026-12-03'), estado('Reintegro', '2026-12-10'), estado('Retiro', '2026-12-20')];
+  assert.deepEqual(mapper.inactiveIntervals(list, 'Ana Ruiz'), [
+    { from: '2026-12-03', to: '2026-12-09' }, { from: '2026-12-20', to: null }
+  ]);
+  // input order does not matter; other resources and name variants
+  assert.deepEqual(mapper.inactiveIntervals(list.slice().reverse(), 'ana ruíz').length, 2);
+  assert.deepEqual(mapper.inactiveIntervals(list, 'Luis Gomez'), []);
+  assert.deepEqual(mapper.inactiveIntervals([], 'Ana Ruiz'), []);
+});
+
+test('a Reintegro without a previous Retiro has no effect; a repeated Retiro keeps the first date', () => {
+  assert.deepEqual(mapper.inactiveIntervals([estado('Reintegro', '2026-12-10')], 'Ana Ruiz'), []);
+  const list = [estado('Retiro', '2026-12-03'), estado('Retiro', '2026-12-08'), estado('Reintegro', '2026-12-10')];
+  assert.deepEqual(mapper.inactiveIntervals(list, 'Ana Ruiz'), [{ from: '2026-12-03', to: '2026-12-09' }]);
+});
+
+test('same-day conflicts: the later creadoEn wins', () => {
+  const retiro = estado('Retiro', '2026-12-10', { creadoEn: '2026-11-02T10:00:00.000Z' });
+  const reint = estado('Reintegro', '2026-12-10', { creadoEn: '2026-11-03T10:00:00.000Z' });
+  const before = estado('Retiro', '2026-12-01');
+  // reintegro created last -> ends the retiro started on the 1st
+  assert.deepEqual(mapper.inactiveIntervals([before, retiro, reint], 'Ana Ruiz'), [{ from: '2026-12-01', to: '2026-12-09' }]);
+  // retiro created last -> the reintegro is overridden, still retired
+  const retiroLast = Object.assign({}, retiro, { creadoEn: '2026-11-04T10:00:00.000Z' });
+  assert.deepEqual(mapper.inactiveIntervals([before, retiroLast, reint], 'Ana Ruiz'), [{ from: '2026-12-01', to: null }]);
+});
+
+test('isRecursoActiveOn / isRecursoInactiveWholePeriod', () => {
+  const list = [estado('Retiro', '2026-12-03'), estado('Reintegro', '2026-12-10')];
+  assert.equal(mapper.isRecursoActiveOn(list, 'Ana Ruiz', '2026-12-02'), true);
+  assert.equal(mapper.isRecursoActiveOn(list, 'Ana Ruiz', '2026-12-03'), false);
+  assert.equal(mapper.isRecursoActiveOn(list, 'Ana Ruiz', '2026-12-09'), false);
+  assert.equal(mapper.isRecursoActiveOn(list, 'Ana Ruiz', '2026-12-10'), true);
+  assert.equal(mapper.isRecursoActiveOn(list, 'Luis Gomez', '2026-12-05'), true);
+  assert.equal(mapper.isRecursoInactiveWholePeriod(list, 'Ana Ruiz', '2026-12-03', '2026-12-09'), true);
+  assert.equal(mapper.isRecursoInactiveWholePeriod(list, 'Ana Ruiz', '2026-12-02', '2026-12-09'), false); // partial
+  assert.equal(mapper.isRecursoInactiveWholePeriod(list, 'Ana Ruiz', '2026-12-05', '2026-12-10'), false);
+  assert.equal(mapper.isRecursoInactiveWholePeriod([estado('Retiro', '2026-12-03')], 'Ana Ruiz', '2027-01-01', '2027-03-01'), true);
+});
+
+test('Retiro/Reintegro are not ordinary novedades', () => {
+  const list = [estado('Retiro', '2026-12-01')];
+  assert.equal(mapper.novedadBlockedHours(list, 'Ana Ruiz', '2026-12-01'), 0);
+  assert.deepEqual(mapper.novedadesForDay(list, 'Ana Ruiz', '2026-12-01'), []);
+  assert.equal(mapper.novedadPeriodHours(list, 'Ana Ruiz', '2026-12-01', '2026-12-04'), 0);
+});
+
+test('buildCapacidad: retired days have 0 capacity, booked hours still count', () => {
+  const tickets = [agendaTicket({ recursoSoporte: 'Ana Ruiz', fechaBloque1: utc('2026-12-03'), horaCalInicial: '08:00', horaCalFinal: '10:00' }),
+    agendaTicket({ id: 2, recursoSoporte: 'Luis Gomez' })];
+  const filters = { from: '2026-12-01', to: '2026-12-04', novedades: [estado('Retiro', '2026-12-03')] };
+  const r = mapper.buildCapacidad(tickets, filters, []);
+  const ana = r.porRecurso.find((x) => x.recurso === 'Ana Ruiz');
+  assert.equal(ana.capacidad, 14); // Tue + Wed only
+  assert.equal(ana.reservadas, 2); // the ticket on the retired day is history
+  assert.equal(r.kpis.capacidad, 42);
+  // reintegro on the 4th: Ana works the 4th again
+  const back = mapper.buildCapacidad(tickets, Object.assign({}, filters, { novedades: [estado('Retiro', '2026-12-03'), estado('Reintegro', '2026-12-04')] }), []);
+  assert.equal(back.porRecurso.find((x) => x.recurso === 'Ana Ruiz').capacidad, 21);
+});
+
+test('buildCapacidad: a resource retired for the whole period is excluded from team and totals', () => {
+  const tickets = [agendaTicket({ recursoSoporte: 'Ana Ruiz' }), agendaTicket({ id: 2, recursoSoporte: 'Luis Gomez' })];
+  const filters = { from: '2026-12-01', to: '2026-12-04', novedades: [estado('Retiro', '2026-11-20')] };
+  const r = mapper.buildCapacidad(tickets, filters, []);
+  assert.deepEqual(r.porRecurso.map((x) => x.recurso), ['Luis Gomez']);
+  assert.equal(r.kpis.capacidad, 28);
+  // reintegro inside the period -> back in the team
+  const back = mapper.buildCapacidad(tickets, Object.assign({}, filters, { novedades: [estado('Retiro', '2026-11-20'), estado('Reintegro', '2026-12-03')] }), []);
+  assert.equal(back.porRecurso.length, 2);
+  assert.equal(back.porRecurso.find((x) => x.recurso === 'Ana Ruiz').capacidad, 14);
+});
+
+test('buildCapacidad: a regular Permiso on retired days subtracts nothing', () => {
+  const tickets = [agendaTicket({ recursoSoporte: 'Ana Ruiz' })];
+  const novedades = [estado('Retiro', '2026-12-03'), nov({ tipo: 'Permiso', desde: '2026-12-02', hasta: '2026-12-04' })];
+  const ana = mapper.buildCapacidad(tickets, { from: '2026-12-01', to: '2026-12-04', novedades }, []).porRecurso[0];
+  assert.equal(ana.horasNovedades, 7); // only the 2nd; 3rd-4th are retired
+  assert.equal(ana.capacidad, 7); // active Tue+Wed = 14, minus 7
+});
+
+test('buildAgenda marks retired days (no free time) and drops rows retired for the whole range', () => {
+  const t = agendaTicket({ fechaBloque1: utc('2026-12-03'), horaCalInicial: '08:00', horaCalFinal: '09:00' });
+  const opts = { from: '2026-12-02', to: '2026-12-04', novedades: [estado('Retiro', '2026-12-03')] };
+  const days = mapper.buildAgenda([t], {}, [], opts).recursos[0].days;
+  assert.equal(days['2026-12-02'].inactive, false);
+  assert.equal(days['2026-12-02'].free.length, 2);
+  assert.equal(days['2026-12-03'].inactive, true);
+  assert.equal(days['2026-12-03'].estadoLaboral, 'Retirado');
+  assert.deepEqual(days['2026-12-03'].free, []);
+  assert.equal(days['2026-12-03'].capacidad, 0);
+  assert.equal(days['2026-12-03'].blocks.length, 1); // booked history stays
+  assert.equal(days['2026-12-04'].inactive, true);
+  const whole = mapper.buildAgenda([t], {}, [], Object.assign({}, opts, { from: '2026-12-03' }));
+  assert.deepEqual(whole.recursos, []);
+});
