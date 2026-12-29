@@ -351,14 +351,14 @@
               <select id="nov-tipo" class="filter-select"></select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-desde">Desde</label>
+              <label id="nov-desde-label" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-desde">Desde</label>
               <input type="date" id="nov-desde" class="filter-select" />
             </div>
-            <div>
+            <div id="nov-hasta-wrap">
               <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="nov-hasta">Hasta</label>
               <input type="date" id="nov-hasta" class="filter-select" />
             </div>
-            <label class="cal-switch pb-2">
+            <label class="cal-switch pb-2" id="nov-todo-wrap">
               <input type="checkbox" id="nov-todo" checked />
               <span class="cal-switch-track" aria-hidden="true"></span>
               <span class="text-xs text-slate-600">Todo el día</span>

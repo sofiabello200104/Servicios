@@ -159,7 +159,9 @@
     if (day.tipo !== 'laboral') {
       return '<div class="cal-track cal-track-off"><span class="cal-off-label">' + dayTypeLabel(day.tipo) + '</span></div>';
     }
-    let html = '<div class="cal-track">';
+    // Retired days (Retiro/Reintegro): no free time; booked history stays visible.
+    let html = '<div class="cal-track' + (day.inactive ? ' cal-track-retirado' : '') + '">';
+    if (day.inactive) html += '<span class="cal-retirado-tag">Retirado</span>';
     // Static shading: lunch and the trámite franjas of that weekday.
     html += '<div class="cal-shade cal-shade-lunch" style="' + posStyle(LUNCH.start, LUNCH.end) + '" title="Almuerzo (no laborable)"></div>';
     const franjas = dow(day.date) === 5 ? M.JORNADA.viernes.franjasTramite : M.JORNADA.lunesAJueves.franjasTramite;
@@ -200,7 +202,9 @@
       const day = r.days[iso];
       const summary = day.tipo !== 'laboral'
         ? '<span class="cal-pill-status cal-pill-off">' + dayTypeLabel(day.tipo) + '</span>'
-        : '<span class="cal-pill-status ' + escapeHtml(day.badgeClass) + '" title="' + escapeHtml(day.estado) + '">' + fmtDur(day.bookedHours) + ' ocup. · ' + Math.round(day.pct) + '%</span>' +
+        : day.inactive
+          ? '<span class="cal-pill-status cal-pill-off">Retirado</span>' + (day.bookedHours > 0 ? '<span class="cal-sum-free">' + fmtDur(day.bookedHours) + ' ocup.</span>' : '')
+          : '<span class="cal-pill-status ' + escapeHtml(day.badgeClass) + '" title="' + escapeHtml(day.estado) + '">' + fmtDur(day.bookedHours) + ' ocup. · ' + Math.round(day.pct) + '%</span>' +
           (state.showFree ? '<span class="cal-sum-free">' + fmtDur(day.availableHours) + ' disp.</span>' : '') +
           (day.novedades && day.novedades.length ? '<span class="cal-sum-nov">' + escapeHtml(novedadTipos(day).join(', ')) + '</span>' : '');
       return '<div class="cal-row">' + resourceCell(r.recurso, day.color) + dayTrackHtml(day, filterActive) + '<div class="cal-rowsum">' + summary + '</div></div>';
@@ -212,6 +216,12 @@
   function weekCellHtml(day) {
     if (day.tipo !== 'laboral') {
       return '<div class="cal-cell cal-cell-off"><span class="cal-pill-status cal-pill-off">' + dayTypeLabel(day.tipo) + '</span></div>';
+    }
+    if (day.inactive) {
+      const booked = day.bookedHours > 0 ? '<span class="cal-cell-free">' + fmtDur(day.bookedHours) + ' ocup.</span>' : '';
+      return '<button type="button" class="cal-cell cal-cell-btn cal-cell-retirado" data-cal-date="' + day.date + '" title="' +
+        tip([shortDate(day.date) + ' · Retirado', day.bookedHours > 0 ? 'Ocupado: ' + fmtDur(day.bookedHours) : '']) + '">' +
+        '<span class="cal-pill-status cal-pill-off">Retirado</span>' + booked + '</button>';
     }
     const title = tip([
       shortDate(day.date) + ' · ' + day.estado,
@@ -297,6 +307,7 @@
       (state.showFree ? '<span><i class="cal-dot cal-dot-free"></i>Libre</span>' : '') +
       '<span><i class="cal-dot cal-dot-tramite"></i>Trámite</span>' +
       '<span><i class="cal-dot cal-dot-novedad"></i>Novedad</span>' +
+      '<span><i class="cal-dot cal-dot-retirado"></i>Retirado</span>' +
       '<span><i class="cal-dot cal-dot-off"></i>Festivo / no laboral</span>' +
       '</div>';
   }

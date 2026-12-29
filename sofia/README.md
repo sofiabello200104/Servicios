@@ -180,6 +180,20 @@ guardan en una base compartida, las ve todo el equipo y sobreviven a recargas.
 Cada una tiene recurso, tipo (Vacaciones, Día compensado, Incapacidad, Permiso,
 Otra novedad), rango de fechas, "todo el día" u horas (HH:MM) y observación.
 
+Dos tipos especiales registran el estado laboral con **una sola fecha** (el
+formulario muestra "Fecha"; sin Hasta, horas ni límite de 366 días):
+
+- **Retiro**: desde esa fecha el recurso queda inactivo (capacidad 0).
+- **Reintegro**: termina el retiro anterior; el recurso vuelve a contar desde esa fecha.
+  Sin un retiro previo no tiene efecto. Se pueden encadenar ciclos retiro →
+  reintegro → retiro. Si hay dos eventos el mismo día, gana el creado después.
+
+Los días retirados suman 0 h de capacidad y el calendario los marca "Retirado"
+(sin tiempo libre); los tickets ya registrados esos días se siguen mostrando y
+contando como horas reservadas. Un recurso retirado durante todo el periodo
+seleccionado sale de los totales de Capacidad, del detalle por recurso y del
+calendario, y aparece como "(retirado)" en el filtro Recursos.
+
 - **Efecto en la capacidad**: en cada día hábil del rango (lun-vie, sin festivos)
   una novedad de todo el día resta las 7 h agendables del recurso; una parcial
   resta solo las horas que cruzan las franjas 8:00-12:00 / 14:00-17:00. Novedades

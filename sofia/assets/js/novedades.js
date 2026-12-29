@@ -12,7 +12,10 @@
   const API = '/api/novedades';
   const KEY_STORAGE = 'sofia.novedades.editKey';
   // Same list as lib/novedades-core.js (the server validates it again).
-  const TIPOS = ['Vacaciones', 'Día compensado', 'Incapacidad', 'Permiso', 'Otra novedad'];
+  const TIPOS = ['Vacaciones', 'Día compensado', 'Incapacidad', 'Permiso', 'Otra novedad', 'Retiro', 'Reintegro'];
+  // Single-date status events (one "Fecha", no Hasta / hours).
+  const TIPOS_ESTADO = ['Retiro', 'Reintegro'];
+  function isEstado(tipo) { return TIPOS_ESTADO.indexOf(tipo) !== -1; }
 
   const state = {
     items: [],
@@ -110,7 +113,8 @@
     const recursos = Array.isArray(f.recursos) && f.recursos.length ? f.recursos : null;
     return state.items.filter((n) => {
       if (recursos && !M.isRecursoInList(n.recurso, recursos)) return false;
-      if (f.from && n.hasta < f.from) return false;
+      // A Retiro/Reintegro keeps applying after its date, so only a later one is out of range.
+      if (f.from && n.hasta < f.from && !isEstado(n.tipo)) return false;
       if (f.to && n.desde > f.to) return false;
       return true;
     });
@@ -153,8 +157,10 @@
       return;
     }
     const rows = items.map((n) => {
-      const horario = n.todoElDia ? 'Todo el día' : escapeHtml(n.horaInicio) + ' - ' + escapeHtml(n.horaFin);
-      const rango = n.desde === n.hasta ? fmtDate(n.desde) : fmtDate(n.desde) + ' - ' + fmtDate(n.hasta);
+      const estado = isEstado(n.tipo);
+      const horario = estado ? '—' : n.todoElDia ? 'Todo el día' : escapeHtml(n.horaInicio) + ' - ' + escapeHtml(n.horaFin);
+      const rango = estado ? n.tipo + ' desde ' + fmtDate(n.desde)
+        : n.desde === n.hasta ? fmtDate(n.desde) : fmtDate(n.desde) + ' - ' + fmtDate(n.hasta);
       return '<tr class="border-t border-slate-100">' +
         '<td class="py-2 pr-3 font-semibold text-slate-800">' + escapeHtml(n.recurso) + '</td>' +
         '<td class="py-2 pr-3"><span class="nov-chip">' + escapeHtml(n.tipo) + '</span></td>' +
@@ -225,6 +231,13 @@
     if (btn) btn.textContent = getKey() ? 'Clave de edición: guardada' : 'Clave de edición';
   }
 
+  // Retiro/Reintegro: one "Fecha"; hide Hasta, Todo el día and the hours.
+  function syncTipoFields() {
+    const estado = isEstado(el('nov-tipo').value);
+    el('nov-desde-label').textContent = estado ? 'Fecha' : 'Desde';
+    ['nov-hasta-wrap', 'nov-todo-wrap', 'nov-horas-wrap'].forEach((id) => { el(id).style.display = estado ? 'none' : ''; });
+  }
+
   function syncHoursEnabled() {
     const all = el('nov-todo').checked;
     el('nov-hora-inicio').disabled = all;
@@ -233,12 +246,13 @@
   }
 
   function readForm() {
-    const todo = el('nov-todo').checked;
+    const estado = isEstado(el('nov-tipo').value);
+    const todo = estado || el('nov-todo').checked;
     return {
       recurso: el('nov-recurso').value,
       tipo: el('nov-tipo').value,
       desde: el('nov-desde').value,
-      hasta: el('nov-hasta').value,
+      hasta: estado ? el('nov-desde').value : el('nov-hasta').value,
       todoElDia: todo,
       horaInicio: todo ? null : el('nov-hora-inicio').value,
       horaFin: todo ? null : el('nov-hora-fin').value,
@@ -248,6 +262,7 @@
 
   function validateLocal(v) {
     if (!v.recurso) return 'Selecciona un recurso.';
+    if (isEstado(v.tipo)) return v.desde ? '' : 'Indica la fecha.';
     if (!v.desde || !v.hasta) return 'Indica las fechas desde y hasta.';
     if (v.desde > v.hasta) return '"Desde" no puede ser posterior a "hasta".';
     if (!v.todoElDia) {
@@ -292,7 +307,8 @@
     if (state.busy) return;
     const n = state.items.find((x) => x.id === id);
     if (!n) return;
-    if (!window.confirm('¿Eliminar la novedad "' + n.tipo + '" de ' + n.recurso + ' (' + fmtDate(n.desde) + ' - ' + fmtDate(n.hasta) + ')?')) return;
+    const cuando = isEstado(n.tipo) ? 'desde ' + fmtDate(n.desde) : fmtDate(n.desde) + ' - ' + fmtDate(n.hasta);
+    if (!window.confirm('¿Eliminar la novedad "' + n.tipo + '" de ' + n.recurso + ' (' + cuando + ')?')) return;
     if (!getKey()) {
       showKeyRow(true);
       return setMsg('Ingresa la clave de edición y guarda; luego vuelve a eliminar.');
@@ -363,7 +379,9 @@
     });
     el('nov-tipo').innerHTML = TIPOS.map((t) => '<option value="' + escapeHtml(t) + '">' + escapeHtml(t) + '</option>').join('');
     el('nov-todo').addEventListener('change', syncHoursEnabled);
+    el('nov-tipo').addEventListener('change', syncTipoFields);
     syncHoursEnabled();
+    syncTipoFields();
     updateKeyLabel();
     el('nov-form').addEventListener('submit', onSubmit);
     el('nov-key-btn').addEventListener('click', () => showKeyRow(el('nov-key-row').hidden));

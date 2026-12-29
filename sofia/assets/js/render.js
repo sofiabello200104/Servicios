@@ -216,9 +216,20 @@
     const ticked = new Set(checked);
     list.innerHTML = recursos.map((r) => (
       '<label class="multi-select-option"><input type="checkbox" class="cap-recurso-opt" value="' + escapeHtml(r) + '"' +
-      (ticked.has(r) ? ' checked' : '') + ' /> ' + escapeHtml(r) + '</label>'
+      (ticked.has(r) ? ' checked' : '') + ' /> <span class="cap-recurso-name">' + escapeHtml(r) + '</span></label>'
     )).join('');
     syncRecursosAllCheckbox();
+  }
+
+  // Marks " (retirado)" on options whose resource is retired for the whole
+  // selected period (Retiro/Reintegro); the option value stays unchanged.
+  function markRetiredRecursoOptions(novedades, periodo) {
+    document.querySelectorAll('#filter-cap-recursos-list .cap-recurso-opt').forEach((input) => {
+      const name = input.parentElement && input.parentElement.querySelector('.cap-recurso-name');
+      if (!name) return;
+      const retired = !!periodo && M.isRecursoInactiveWholePeriod(novedades, input.value, periodo.from, periodo.to);
+      name.textContent = input.value + (retired ? ' (retirado)' : '');
+    });
   }
 
   let _capMultiSelectWired = false;
@@ -645,6 +656,7 @@
     const result = M.buildCapacidad(tickets, filters, _capExtraRows);
     const ticketStats = M.buildTicketStatsPorRecurso(tickets, filters);
 
+    markRetiredRecursoOptions(novedades, result.periodo);
     renderCapKpis(result, ticketStats);
     renderCapTable(result, filters);
     // Availability calendar: same filters, same render path (data load, filter change, Limpiar).

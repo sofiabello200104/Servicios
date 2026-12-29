@@ -32,7 +32,7 @@ the reintegro date, without touching history before the change.
 
 ## Tasks
 - [x] T1 Validation + mapper status logic + capacity/agenda integration + tests.
-- [ ] T2 UI: form single date for Retiro/Reintegro, list wording, calendar
+- [x] T2 UI: form single date for Retiro/Reintegro, list wording, calendar
   "Retirado", exclusion of fully inactive resources, "(retirado)" mark in the
   Recursos filter, README.
 
@@ -44,3 +44,5 @@ the reintegro date, without touching history before the change.
 - T1 done: core validation (Retiro/Reintegro single date), mapper status helpers
   (inactiveIntervals, isRecursoActiveOn, isRecursoInactiveWholePeriod) applied in buildCapacidad
   and buildAgenda (day.inactive / estadoLaboral "Retirado"); npm test 164+17 pass.
+- T2 done: novedades.js single-date form/list wording, calendar "Retirado" (day/week), "(retirado)"
+  mark in the Recursos filter (render.js), CSS, README; npm test 164+17 pass. UI not exercised in a browser.
