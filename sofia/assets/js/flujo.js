@@ -8,6 +8,8 @@
   const F = window.SOFIA_FLUJO;
   const PAGE_SIZE = 15;
   const DAY_MS = 86400000;
+  const T = window.SOFIA_THEME;
+  const C = window.SOFIA_CHARTS;
 
   /* ==================== Helpers ==================== */
 
@@ -168,7 +170,15 @@
           '<div class="overflow-x-auto"><table class="tickets-table"><thead><tr>' +
             '<th>Recurso</th><th class="text-right">Inicial</th><th class="text-right">Llegaron</th><th class="text-right">Salieron</th><th class="text-right">Final</th><th class="text-right">Neto</th>' +
           '</tr></thead><tbody id="flujo-inv-body"></tbody></table></div></div>' +
-        // @@PART2-MID@@
+        '<div class="card p-5 mb-6"><h3 class="text-sm font-bold text-slate-800 mb-1">Evolución diaria del inventario</h3>' +
+          '<p id="flujo-serie-note" class="text-[11px] text-slate-500 mb-3"></p>' +
+          '<div class="chart-box-tall"><canvas id="chart-flujo-serie" role="img" aria-label="Inventario diario"></canvas></div></div>' +
+        '<div class="card p-5 mb-6"><h3 class="text-sm font-bold text-slate-800 mb-1">Movimientos entre acciones</h3>' +
+          '<p class="text-[11px] text-slate-500 mb-3">Cada fila es la acción de origen y cada columna la de destino. Los cambios solo de recurso (misma acción) no se cuentan aquí.</p>' +
+          '<div id="flujo-matriz" class="overflow-x-auto"></div></div>' +
+        '<div class="card p-5 mb-6"><h3 class="text-sm font-bold text-slate-800 mb-1">Traspasos entre recursos</h3>' +
+          '<p class="text-[11px] text-slate-500 mb-3">De quién a quién cambió el responsable del ticket (los 15 traspasos más frecuentes).</p>' +
+          '<div id="flujo-traspasos" class="overflow-x-auto"></div></div>' +
         '<div class="card p-5 mb-6"><h3 class="text-sm font-bold text-slate-800 mb-1">Movimientos fuera de flujo</h3>' +
           '<p class="text-[11px] text-slate-500 mb-3">Cambios de acción que no son el paso siguiente: salto (se omiten pasos), retroceso u otra acción fuera de la lista.</p>' +
           '<div class="overflow-x-auto"><table class="tickets-table"><thead><tr>' +
@@ -180,7 +190,16 @@
               '<button type="button" id="flujo-fuera-prev" class="btn-secondary" disabled>Anterior</button>' +
               '<button type="button" id="flujo-fuera-next" class="btn-secondary" disabled>Siguiente</button>' +
             '</div></div></div>' +
-        // @@PART2-END@@
+        '<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">' +
+          '<div class="card p-5"><h3 class="text-sm font-bold text-slate-800 mb-1">Tiempo de permanencia por acción</h3>' +
+            '<p class="text-[11px] text-slate-500 mb-3">Promedio de días que un ticket estuvo en cada acción. Solo cuenta permanencias completas: se vio entrar al ticket y también salir dentro del rango, así que las que siguen abiertas o empezaron antes del historial no se incluyen. La precisión es de un día (una foto diaria).</p>' +
+            '<div class="chart-box-tall"><canvas id="chart-flujo-perm" role="img" aria-label="Días promedio por acción"></canvas></div></div>' +
+          '<div class="card p-5"><h3 class="text-sm font-bold text-slate-800 mb-1">Tickets con más reasignaciones</h3>' +
+            '<p class="text-[11px] text-slate-500 mb-3">Los tickets que más cambiaron de acción o de recurso en el rango.</p>' +
+            '<div class="overflow-x-auto"><table class="tickets-table"><thead><tr>' +
+              '<th>Ticket</th><th class="text-right">Mov.</th><th class="text-right">Retroc.</th><th class="text-right">Reasig.</th><th class="text-right">Recursos</th><th>Última acción</th><th>Último recurso</th><th>Cliente</th>' +
+            '</tr></thead><tbody id="flujo-reasig-body"></tbody></table></div></div>' +
+        '</div>' +
       '</div>';
   }
 
@@ -212,7 +231,6 @@
     $('flujo-inv-body').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleRow(e); }
     });
-    // @@PART2-WIRE@@
   }
 
   /* ==================== Data ==================== */
@@ -396,7 +414,11 @@
     renderKpis();
     renderInventario();
     renderFuera();
-    // @@PART2-RENDER@@
+    renderSerie();
+    renderMatriz();
+    renderTraspasos();
+    renderPermanencia();
+    renderReasignaciones();
   }
 
   function kpiCard(title, value, sub) {
@@ -466,6 +488,152 @@
       : 'Mostrando 0 de 0';
     $('flujo-fuera-prev').disabled = state.fueraPage <= 0;
     $('flujo-fuera-next').disabled = state.fueraPage >= pages - 1;
+  }
+
+  /* ---- Daily inventory line chart ---- */
+
+  // Series color follows the entity: first free slot of the validated
+  // categorical order, remembered while the entity stays in the chart.
+  const _seriesColor = new Map();
+  function colorFor(name, inUse) {
+    const key = F.personKey(name);
+    if (_seriesColor.has(key)) return _seriesColor.get(key);
+    const used = new Set(inUse.map((n) => _seriesColor.get(F.personKey(n))));
+    const free = T.categorical.find((c) => !used.has(c)) || T.other;
+    _seriesColor.set(key, free);
+    return free;
+  }
+
+  const MAX_SERIES = 6;
+
+  function renderSerie() {
+    const s = state.result.serie;
+    const sel = widgets.recurso.get();
+    const names = Object.keys(s.porRecurso);
+    const compare = sel.length >= 1 && sel.length <= MAX_SERIES && names.length >= 1 && names.length <= MAX_SERIES;
+    const note = $('flujo-serie-note');
+    let datasets;
+    if (compare) {
+      // Forget colors of entities that left the chart so slots are reusable.
+      const keep = new Set(names.map(F.personKey));
+      Array.from(_seriesColor.keys()).forEach((k) => { if (!keep.has(k)) _seriesColor.delete(k); });
+      datasets = names.map((n) => {
+        const color = colorFor(n, names);
+        return { label: n, data: s.porRecurso[n], borderColor: color, backgroundColor: color, pointRadius: 2, pointHoverRadius: 4, borderWidth: 2 };
+      });
+      note.textContent = 'Tickets activos al cierre de cada día, por cada recurso seleccionado.';
+    } else {
+      datasets = [{ label: 'Total', data: s.total, borderColor: T.brand, backgroundColor: T.brand, pointRadius: 2, pointHoverRadius: 4, borderWidth: 2 }];
+      note.textContent = sel.length > MAX_SERIES
+        ? 'Hay más de ' + MAX_SERIES + ' recursos seleccionados: se muestra el total. Selecciona hasta ' + MAX_SERIES + ' para compararlos.'
+        : 'Total de tickets activos al cierre de cada día. Selecciona de 1 a ' + MAX_SERIES + ' recursos para compararlos.';
+    }
+    C.lineChart('chart-flujo-serie', datasets, {
+      labels: s.fechas.map((f) => isoToDMY(f).slice(0, 5)),
+      yOpts: { beginAtZero: true, ticks: { precision: 0, color: T.inkMute } }
+    });
+    C.chartEmptyState('chart-flujo-serie', s.fechas.length === 0, 'Sin fotos para los filtros seleccionados');
+  }
+
+  /* ---- Accion -> accion matrix (HTML heatmap) ---- */
+
+  function shortAccion(a) {
+    return a.replace('REVISION', 'REV.').replace('ENTREGA', 'ENT.').replace('ACTUALIZAR', 'ACT.').replace('AGENDA', 'AGEN.');
+  }
+
+  // Single-hue sequential scale (brand soft -> brand deep) with a text color
+  // picked by contrast so numbers stay readable on every step.
+  const LO = [227, 244, 241], HI = [15, 110, 104];
+  function lum(rgb) {
+    const c = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function heat(n, max) {
+    const t = max > 0 ? Math.min(1, n / max) : 0;
+    const rgb = LO.map((v, i) => Math.round(v + (HI[i] - v) * t));
+    const ink = [42, 37, 32];
+    return { bg: 'rgb(' + rgb.join(',') + ')', fg: contrast(rgb, [255, 255, 255]) >= contrast(rgb, ink) ? '#fff' : T.ink };
+  }
+
+  function renderMatriz() {
+    const box = $('flujo-matriz');
+    const m = F.layoutAccionMatrix(state.result.matrices.acciones);
+    if (!m.total) {
+      box.innerHTML = '<p class="text-sm text-slate-400 py-4">No hay cambios de acción para los filtros y el rango seleccionados.</p>';
+      return;
+    }
+    let h = '<table class="flujo-matrix"><thead><tr><th class="flujo-corner">De ↓ / A →</th>' +
+      m.axes.map((a) => '<th scope="col" title="' + escapeHtml(a) + '">' + escapeHtml(shortAccion(a)) + '</th>').join('') + '</tr></thead><tbody>';
+    m.axes.forEach((de) => {
+      h += '<tr><th scope="row" title="' + escapeHtml(de) + '">' + escapeHtml(shortAccion(de)) + '</th>';
+      m.axes.forEach((a) => {
+        const cell = m.cells[de] && m.cells[de][a];
+        if (de === a) { h += '<td class="flujo-cell flujo-cell-diag" aria-hidden="true"></td>'; return; }
+        if (!cell) { h += '<td class="flujo-cell flujo-cell-empty"></td>'; return; }
+        const c = heat(cell.n, m.max);
+        const sig = cell.flowClass === 'siguiente';
+        const tipo = sig ? 'paso siguiente' : (TIPO_LABEL[cell.flowClass] || ['fuera de flujo'])[0].toLowerCase();
+        h += '<td class="flujo-cell ' + (sig ? 'flujo-cell-sig' : 'flujo-cell-fuera') + '" style="background-color:' + c.bg + ';color:' + c.fg + ';"' +
+          ' title="' + escapeHtml(de + ' → ' + a + ': ' + cell.n + ' (' + tipo + ')') + '"><span class="flujo-n">' + fmt(cell.n) + '</span></td>';
+      });
+      h += '</tr>';
+    });
+    h += '</tbody></table>' +
+      '<div class="flujo-legend">' +
+        '<span class="flujo-legend-item">Menos <span class="flujo-scale" style="background:linear-gradient(90deg,rgb(' + LO.join(',') + '),rgb(' + HI.join(',') + '));"></span> Más (máx. ' + fmt(m.max) + ')</span>' +
+        '<span class="flujo-legend-item"><span class="flujo-swatch flujo-cell-sig" style="background:rgb(' + LO.join(',') + ');"></span> Paso siguiente del flujo (junto a la diagonal)</span>' +
+        '<span class="flujo-legend-item"><span class="flujo-swatch flujo-cell-fuera" style="background-color:rgb(' + LO.join(',') + ');"></span> Fuera de flujo: salto, retroceso u otra acción</span>' +
+      '</div>';
+    box.innerHTML = h;
+  }
+
+  /* ---- Persona -> persona transfers ---- */
+
+  function renderTraspasos() {
+    const box = $('flujo-traspasos');
+    const list = state.result.matrices.personas.slice(0, 15);
+    if (!list.length) {
+      box.innerHTML = '<p class="text-sm text-slate-400 py-4">No hay traspasos entre recursos para los filtros y el rango seleccionados.</p>';
+      return;
+    }
+    const max = list[0].n;
+    box.innerHTML = '<table class="tickets-table"><thead><tr><th>De</th><th>A</th><th class="text-right">Tickets</th><th style="width:30%;"></th></tr></thead><tbody>' +
+      list.map((p) => '<tr><td>' + dash(p.de) + '</td><td>' + dash(p.a) + '</td><td class="text-right kpi-num">' + fmt(p.n) + '</td>' +
+        '<td aria-hidden="true"><div class="flujo-bar" style="width:' + Math.max(4, Math.round(p.n / max * 100)) + '%;"></div></td></tr>').join('') +
+      '</tbody></table>';
+  }
+
+  /* ---- Dwell time + reassignment ranking ---- */
+
+  function renderPermanencia() {
+    const perm = state.result.permanencia;
+    const dec = (v) => v.toLocaleString('es-CO', { maximumFractionDigits: 1 });
+    C.barChart('chart-flujo-perm', [{
+      label: 'Días promedio', data: perm.map((p) => Math.round(p.promedio * 10) / 10),
+      backgroundColor: T.brand, borderRadius: 4, maxBarThickness: 22
+    }], {
+      labels: perm.map((p) => p.accion + ' (n=' + p.n + ')'),
+      horizontal: true,
+      dataLabels: { formatter: (v) => dec(v) + ' d' },
+      xOpts: { beginAtZero: true, title: { display: true, text: 'Días promedio', color: T.inkSoft } },
+      tooltipOpts: {
+        callbacks: {
+          label: (ctx) => 'Promedio: ' + dec(ctx.parsed.x) + ' días',
+          afterLabel: (ctx) => { const p = perm[ctx.dataIndex]; return 'Mediana: ' + dec(p.mediana) + ' · Máximo: ' + dec(p.max) + ' · n = ' + p.n; }
+        }
+      }
+    });
+    C.chartEmptyState('chart-flujo-perm', perm.length === 0, 'Aún no hay permanencias completas en este rango');
+  }
+
+  function renderReasignaciones() {
+    const list = state.result.reasignaciones;
+    $('flujo-reasig-body').innerHTML = list.length ? list.map((t) =>
+      '<tr><td class="det-id">' + escapeHtml(t.id) + '</td><td class="text-right kpi-num">' + fmt(t.movimientos) + '</td>' +
+      '<td class="text-right kpi-num">' + fmt(t.retrocesos) + '</td><td class="text-right kpi-num">' + fmt(t.reasignaciones) + '</td>' +
+      '<td class="text-right kpi-num">' + fmt(t.personas) + '</td><td>' + dash(t.ultimaAccion) + '</td><td>' + dash(t.ultimoRecurso) + '</td><td>' + dash(t.cliente) + '</td></tr>'
+    ).join('') : '<tr><td colspan="8" class="text-center text-slate-400 py-6">Sin movimientos para los filtros seleccionados</td></tr>';
   }
 
   /* ==================== Public ==================== */

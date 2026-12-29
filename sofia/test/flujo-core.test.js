@@ -296,3 +296,24 @@ test('works with transported (packed) days after unpackDay', () => {
   const days = build().map((d) => f.unpackDay(JSON.parse(JSON.stringify(f.packDay(d)))));
   assert.deepEqual(f.buildFlujo(days, {}), f.buildFlujo(build(), {}));
 });
+
+test('layoutAccionMatrix orders axes by flow, merges aliases and appends unknown acciones', () => {
+  const m = f.layoutAccionMatrix([
+    { de: 'CREAR', a: 'REALIZAR', n: 3 },
+    { de: 'REALIZAR', a: 'CREAR', n: 1 },
+    { de: 'AGENDAR ENTREGA FINAL', a: 'ENTREGA FINAL', n: 2 },
+    { de: 'AGENDA ENTREGA FINAL', a: 'ENTREGA FINAL', n: 1 },
+    { de: 'CREAR', a: 'ZETA', n: 4 },
+    { de: 'ALFA', a: 'CIERRE', n: 1 }
+  ]);
+  assert.deepEqual(m.axes, f.FLUJO_ACCIONES.concat(['ALFA', 'ZETA']));
+  assert.equal(m.cells.CREAR.REALIZAR.flowClass, 'siguiente');
+  assert.equal(m.cells.REALIZAR.CREAR.flowClass, 'retroceso');
+  assert.equal(m.cells['AGENDA ENTREGA FINAL']['ENTREGA FINAL'].n, 3);
+  assert.equal(m.cells.CREAR.ZETA.flowClass, 'fuera_de_lista');
+  assert.equal(m.max, 4);
+  assert.equal(m.total, 12);
+  const empty = f.layoutAccionMatrix([]);
+  assert.equal(empty.max, 0);
+  assert.equal(empty.axes.length, 9);
+});

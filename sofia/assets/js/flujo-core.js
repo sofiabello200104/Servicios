@@ -455,6 +455,24 @@
     }).slice(0, MAX_RANKING);
   }
 
+  // View helper: accion -> accion pairs into a square matrix. Axes follow the
+  // official flow order; acciones outside it (if any) are appended sorted.
+  // cells[de][a] = { n, flowClass } (flowClass via classifyTransition).
+  function layoutAccionMatrix(pairs) {
+    var extra = {}, cells = {}, max = 0, total = 0;
+    (pairs || []).forEach(function (p) {
+      var de = canonAccion(p.de), a = canonAccion(p.a);
+      [de, a].forEach(function (x) { if (x && FLUJO_ACCIONES.indexOf(x) === -1) extra[x] = true; });
+      var row = cells[de] || (cells[de] = {});
+      var cell = row[a] || (row[a] = { n: 0, flowClass: classifyTransition(de, a, null, null) });
+      cell.n += p.n;
+      if (cell.n > max) max = cell.n;
+      total += p.n;
+    });
+    var axes = FLUJO_ACCIONES.concat(Object.keys(extra).sort());
+    return { axes: axes, cells: cells, max: max, total: total };
+  }
+
   // One call for the whole view. `days` = unpacked day records (the API also
   // sends the stored day just before `desde` so inicial is exact).
   function buildFlujo(days, filters) {
@@ -490,7 +508,7 @@
     FLUJO_ACCIONES: FLUJO_ACCIONES, ACCION_ALIASES: ACCION_ALIASES, ACCIONES_CIERRE: ACCIONES_CIERRE,
     CLASES: CLASES, CLASES_FUERA_DE_FLUJO: CLASES_FUERA_DE_FLUJO,
     canonAccion: canonAccion, personKey: personKey, flowIndex: flowIndex,
-    classifyTransition: classifyTransition,
+    classifyTransition: classifyTransition, layoutAccionMatrix: layoutAccionMatrix,
     compactSnapshot: compactSnapshot, packSnapshot: packSnapshot, unpackSnapshot: unpackSnapshot,
     diffSnapshots: diffSnapshots,
     dailyCounts: dailyCounts, summarizeCounts: summarizeCounts, packDay: packDay, unpackDay: unpackDay,
