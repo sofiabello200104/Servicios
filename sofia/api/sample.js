@@ -11,7 +11,10 @@ const path = require('path');
 
 const SAMPLE_PATH = path.join(process.cwd(), 'data', 'sample-tickets.json');
 
-module.exports = function handler(req, res) {
+const { requireSession } = require('../lib/vercel-auth');
+
+module.exports = async function handler(req, res) {
+  if (!(await requireSession(req, res, '/api/sample'))) return;
   if (req.method !== 'GET') {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     return res.status(405).json({ error: 'Método no permitido.' });

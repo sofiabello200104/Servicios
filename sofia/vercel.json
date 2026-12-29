@@ -21,6 +21,10 @@
     },
     "api/logout.js": {
       "maxDuration": 10
+    },
+    "api/page.js": {
+      "maxDuration": 10,
+      "includeFiles": "{index.html,assets/**}"
     }
   },
   "routes": [
@@ -62,23 +66,14 @@
     },
     {
       "src": "/assets/(.*)",
-      "dest": "/assets/$1"
+      "dest": "/api/page.js?f=assets/$1"
     },
     {
       "src": "/(.*)",
-      "dest": "/index.html"
+      "dest": "/api/page.js?f=index.html"
     }
   ],
   "headers": [
-    {
-      "source": "/assets/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
-    },
     {
       "source": "/login",
       "headers": [

@@ -72,8 +72,11 @@ Comportamiento:
 - Falla cerrado: si las variables no están definidas, solo se sirve `/login`, el
   inicio de sesión responde `503 auth_not_configured` y el resto de rutas no
   se sirven (la página muestra "El acceso no está configurado en el servidor.").
-- En Vercel el control lo hace `middleware.js` (corre antes de todo, también
-  sobre estáticos); en local, el mismo núcleo (`lib/auth-core.js`) al inicio del
+- En Vercel el control lo hacen las propias funciones: cada `api/*.js` protegida
+  llama a `requireSession` (`lib/vercel-auth.js`) y `api/page.js` sirve
+  `index.html` y `/assets/*` (solo esa lista blanca) tras comprobar la sesión. No se
+  usa Routing Middleware porque no corre con las `routes` heredadas de
+  `vercel.json`. En local, el mismo núcleo (`lib/auth-core.js`) al inicio del
   router de `server.js`.
 
 ### Configuración en Vercel (una sola vez)
@@ -97,8 +100,10 @@ assets/js/mapper.js          Capa pura de datos (fechas, normalización, buildRe
 assets/js/data-sources.js    Registro + fetch + normalización de las 4 fuentes OData extra de Capacidad (Tarea, Tarea con Revisión, Seguimiento Cliente, Capacitación) — dual Node/browser
 assets/js/novedades.js       Tarjeta "Novedades" de Capacidad (lista, alta, baja, clave de edición) + llamadas a /api/novedades
 api/novedades.js             Función Vercel de novedades (GET / POST / DELETE)
-lib/auth-core.js             Núcleo de autenticación (credencial, sesión firmada, decisión por ruta) compartido por middleware.js, api/login.js y server.js
-middleware.js                Middleware de Vercel: exige sesión en todas las rutas
+lib/auth-core.js             Núcleo de autenticación (credencial, sesión firmada, decisión por ruta) compartido por lib/vercel-auth.js, api/login.js y server.js
+lib/vercel-auth.js           Adaptador Vercel: requireSession (APIs: 401/503) y requirePageSession (páginas: 302 /login)
+lib/static-allowlist.js      Lista blanca de archivos estáticos (index.html y assets/) y su Content-Type
+api/page.js                  Función Vercel que sirve index.html y /assets/* solo con sesión
 api/login.js, api/logout.js  Funciones Vercel de inicio y cierre de sesión
 login.html, login.js         Página de inicio de sesión (pública)
 lib/novedades-core.js        Validación, clave de edición y almacenamiento (Redis REST o archivo) compartidos por Vercel y server.js

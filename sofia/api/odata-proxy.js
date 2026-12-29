@@ -56,7 +56,10 @@ function sendJson(res, status, obj) {
   res.status(status).json(obj);
 }
 
-module.exports = function handler(req, res) {
+const { requireSession } = require('../lib/vercel-auth');
+
+module.exports = async function handler(req, res) {
+  if (!(await requireSession(req, res, '/api/odata-proxy'))) return;
   if (req.method !== 'GET') {
     return sendJson(res, 405, { error: 'Método no permitido.' });
   }

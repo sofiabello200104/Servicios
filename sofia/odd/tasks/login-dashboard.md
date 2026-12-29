@@ -11,7 +11,7 @@ Today everything is public: `index.html`, `/assets/*`, `/api/odata-proxy` (ticke
 - Credentials live in env vars, never in code: `SOFIA_AUTH_USER`, `SOFIA_AUTH_PASSWORD` (Secret). Optional `SOFIA_AUTH_SECRET` for signing sessions; when absent, the signing key is derived from user+password (changing the password logs every session out).
 - Fail closed: when the vars are unset, nothing but the login page is served and login is refused with a clear "not configured" message.
 - Stateless signed session cookie `sofia_session` (HMAC-SHA256, expiry inside the payload, 12 h), `HttpOnly; Secure; SameSite=Lax; Path=/`.
-- Vercel: Routing Middleware `middleware.js` at the project root (runs on every request incl. static files; continue via `x-middleware-next: 1`, the same response `@vercel/functions` `next()` builds — keeps zero dependencies). Local: same check inside `server.js`'s router.
+- Vercel (SUPERSEDED, see T5): Routing Middleware `middleware.js` at the project root (runs on every request incl. static files; continue via `x-middleware-next: 1`, the same response `@vercel/functions` `next()` builds — keeps zero dependencies). Local: same check inside `server.js`'s router.
 - Unauthenticated: `/api/*` -> 401 JSON; pages -> 302 to `/login`. Public: `/login`, `POST /api/login`, `POST /api/logout`.
 
 ## Scope
@@ -30,6 +30,7 @@ Today everything is public: `index.html`, `/assets/*`, `/api/odata-proxy` (ticke
 - [x] T1 `lib/auth-core.js` + tests + `npm test` wiring. (1d353b6)
 - [x] T2 Vercel: `middleware.js`, `api/login.js`, `api/logout.js`, `vercel.json`. (cc73b5a)
 - [x] T3 Local `server.js` integration + `login.html` + logout button + 401 handling in the frontend. (814db59)
+- [x] T5 Fix: enforce the session inside Vercel functions (middleware did not run in production with legacy routes). `lib/vercel-auth.js`, `lib/static-allowlist.js`, `api/page.js`, guard in every protected `api/*.js`, `vercel.json` routes/functions, `middleware.js` deleted, tests `test/vercel-gate.test.js`. (commit in fix/login-gate-functions)
 - [x] T4 README + owner setup steps (env vars in Vercel, then deploy) + post-deploy check that `/` redirects and `/api/odata-proxy` returns 401 without a session.
 
 ## Acceptance criteria
@@ -51,6 +52,11 @@ Today everything is public: `index.html`, `/assets/*`, `/api/odata-proxy` (ticke
 - Local smoke (PORT=3999, https self-signed): `/` 302 /login; `/assets/js/app.js` 302; `/api/odata-proxy` and `/api/config` 401; wrong login 401 no cookie; right login 200 + Set-Cookie; with cookie `/` 200; logout clears cookie. Without env: POST /api/login 503, `/api/config` 503. Server killed, port free.
 - Not verified: real Vercel deployment (middleware + legacy `routes` interplay).
 - Note: `/login.js` is also public (server CSP forbids inline scripts; `/assets/*` is protected).
+
+## Reopened 2026-12-28
+- Reason: middleware did not run in production with legacy routes; moved enforcement into functions. Observed in prod: with no cookie `/`, `/assets/js/app.js`, `/api/odata-proxy`, `/api/config`, `/api/novedades` returned 200.
+- T5 evidence: `npm test` = 166 + 17 + 14 + 9 pass (new vercel-gate suite). Fake req/res: page.js without cookie -> 302 /login; with valid cookie -> 200 index.html and 200 assets/js/app.js (application/javascript); f=../server.js and f=assets/../certs/key.pem -> 404; every protected API handler -> 401 without session, before any upstream call. vercel.json parses.
+- Not verified: real Vercel (req.url shape with legacy routes dest query, includeFiles path).
 
 ## Next step
 Owner creates SOFIA_AUTH_* env vars in Vercel, then review/push; post-deploy check from README.

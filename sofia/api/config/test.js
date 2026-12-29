@@ -32,7 +32,10 @@ function readBody(req) {
   });
 }
 
+const { requireSession } = require('../../lib/vercel-auth');
+
 module.exports = async function handler(req, res) {
+  if (!(await requireSession(req, res, '/api/config/test'))) return;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
 
