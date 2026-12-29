@@ -1810,6 +1810,9 @@
     var productoOptions = Array.from(new Set((accionesPermitidas
       ? universe.filter(function (t) { return accionesPermitidas.indexOf(t.accionNorm) !== -1; })
       : universe).map(function (t) { return t.producto; }))).sort(function (a, b) { return a.localeCompare(b); });
+    var procesoOptions = Array.from(new Set((accionesPermitidas
+      ? universe.filter(function (t) { return accionesPermitidas.indexOf(t.accionNorm) !== -1; })
+      : universe).map(function (t) { return t.proceso; }).filter(Boolean))).sort(function (a, b) { return a.localeCompare(b); });
 
     var creacionFrom = filters.fechaCreacionFrom ? asUTCDate(filters.fechaCreacionFrom) : null;
     var creacionTo = filters.fechaCreacionTo ? asUTCDate(filters.fechaCreacionTo) : null;
@@ -1817,6 +1820,9 @@
     var recursosFilter = isAllSelector(filters.recursos) ? null : filters.recursos;
     var clientesFilter = isAllSelector(filters.clientes) ? null : filters.clientes;
     var productosFilter = isAllSelector(filters.productos) ? null : filters.productos;
+    // filters.proceso: single value ("Mantenimiento" / "Implementación"),
+    // 'all'/falsy = no filter. Applies to KPIs, charts and rows alike.
+    var procesoFilter = filters.proceso && filters.proceso !== 'all' ? filters.proceso : null;
 
     // Compare by calendar day (both sides truncated to UTC midnight) so a
     // ticket stamped 14:30 on the "hasta" day is still inside the range.
@@ -1833,6 +1839,7 @@
       if (outsideRange(fechaAccionActual(t), creacionFrom, creacionTo)) return false;
       if (clientesFilter && clientesFilter.indexOf(t.cliente || 'Sin cliente') === -1) return false;
       if (productosFilter && productosFilter.indexOf(t.producto) === -1) return false;
+      if (procesoFilter && t.proceso !== procesoFilter) return false;
       if (requerimientosFilter && requerimientosFilter.indexOf(t.requerimientoOpcion) === -1) return false;
       if (recursosFilter && recursosFilter.indexOf(recursoDeTicket.get(t)) === -1) return false;
       return true;
@@ -1855,6 +1862,7 @@
       if (recursosFilter && recursosFilter.indexOf(recursoDeTicket.get(t)) === -1) return;
       if (clientesFilter && clientesFilter.indexOf(t.cliente || 'Sin cliente') === -1) return;
       if (productosFilter && productosFilter.indexOf(t.producto) === -1) return;
+      if (procesoFilter && t.proceso !== procesoFilter) return;
       var fa = fechaAccionActual(t);
       if (!fa) return;
       var day = toUTCDateOnly(fa).getTime();
@@ -1948,6 +1956,7 @@
       recursoOptions: recursoOptions,
       clienteOptions: clienteOptions,
       productoOptions: productoOptions,
+      procesoOptions: procesoOptions,
       fechasFuturas: fechasFuturas,
       rows: rows
     };

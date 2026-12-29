@@ -1315,12 +1315,30 @@
     updateActClienteTriggerLabel();
     renderActProductoOptions(defaults.productoOptions || []);
     updateActProductoTriggerLabel();
+    renderActProcesoOptions(defaults.procesoOptions || []);
+  }
+
+  /* -------- Proceso: single select (Mantenimiento / Implementación) -------- */
+  // Only views whose markup has filter-<P>-proceso get it (Primer Nivel).
+  function renderActProcesoOptions(options) {
+    const sel = document.getElementById(`filter-${P}-proceso`);
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = '<option value="all">Todos los procesos</option>' +
+      options.map((o) => '<option value="' + escapeHtml(o) + '">' + escapeHtml(o) + '</option>').join('');
+    sel.value = options.indexOf(prev) !== -1 ? prev : 'all';
+  }
+  function readSelectedActProceso() {
+    const sel = document.getElementById(`filter-${P}-proceso`);
+    return sel && sel.value !== 'all' ? sel.value : null;
   }
 
   function readActivosFilters() {
     // acciones: the Acción selection also narrows both charts, the table and
     // the summary (the acción KPI cards keep their full counts).
     const filters = { requerimientos: readSelectedActRequerimientos(), recursos: readSelectedActRecursos(), clientes: readSelectedActClientes(), productos: readSelectedActProductos(), acciones: _actSelectedAcciones.slice() };
+    const proceso = readSelectedActProceso();
+    if (proceso) filters.proceso = proceso;
     const creacionDesde = document.getElementById(`filter-${P}-creacion-desde`).value;
     const creacionHasta = document.getElementById(`filter-${P}-creacion-hasta`).value;
     if (creacionDesde) filters.fechaCreacionFrom = creacionDesde;
@@ -1469,6 +1487,8 @@
     const proAllCheckbox = document.getElementById(`filter-${P}-producto-all`);
     if (proAllCheckbox) proAllCheckbox.checked = true;
     updateActProductoTriggerLabel();
+    const procesoSel = document.getElementById(`filter-${P}-proceso`);
+    if (procesoSel) procesoSel.value = 'all';
     _actSelectedResource = null;
     _actSelectedAcciones = [];
     _actTablePage = 1;
@@ -1477,7 +1497,7 @@
 
   // Everything app.js used to wire by hand for this view.
   function wireView() {
-    [`filter-${P}-creacion-desde`, `filter-${P}-creacion-hasta`].forEach((id) => {
+    [`filter-${P}-creacion-desde`, `filter-${P}-creacion-hasta`, `filter-${P}-proceso`].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('change', () => rerenderActivosWithCurrentFilters());
     });

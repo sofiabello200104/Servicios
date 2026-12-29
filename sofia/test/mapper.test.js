@@ -1882,6 +1882,28 @@ test('buildActivos filters.productos narrows kpis, charts, rows and the future-d
   assert.equal(mapper.buildActivos(t, { productos: ['all'] }, opts).rows.length, 3);
 });
 
+/* -------- buildActivos: filters.proceso -------- */
+
+test('buildActivos filters.proceso narrows kpis and rows to the marked proceso; procesoOptions stay whole-universe', () => {
+  const rows = [
+    rawActivoTicket({ ID: 1, Proceso: 'Mantenimiento', Accion: 'REALIZAR' }),
+    rawActivoTicket({ ID: 2, Proceso: 'Implementación', Accion: 'REALIZAR' }),
+    rawActivoTicket({ ID: 3, Proceso: 'Implementación', Accion: 'CIERRE', Fecha_Entrega_Final: '2026-08-05T00:00:00' })
+  ];
+  const t = mapper.normalizeTickets(rows);
+  const opts = { acciones: mapper.ACTIVOS_SERVICIOS_ACCIONES };
+  const all = mapper.buildActivos(t, {}, opts);
+  assert.deepEqual(all.procesoOptions, ['Implementación', 'Mantenimiento']);
+
+  const impl = mapper.buildActivos(t, { proceso: 'Implementación' }, opts);
+  assert.equal(impl.kpis.total, 2);
+  assert.deepEqual(impl.rows.map((r) => r.id), [2, 3]);
+  assert.deepEqual(impl.procesoOptions, all.procesoOptions);
+
+  assert.deepEqual(mapper.buildActivos(t, { proceso: 'Mantenimiento' }, opts).rows.map((r) => r.id), [1]);
+  assert.equal(mapper.buildActivos(t, { proceso: 'all' }, opts).rows.length, 3);
+});
+
 /* ==================== buildAgenda (availability calendar) ==================== */
 
 const utc = (iso) => new Date(iso + 'T00:00:00Z');
