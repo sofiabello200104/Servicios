@@ -1522,10 +1522,11 @@
   // Primer Nivel: no fixed team either, so every linked person shows by name.
   const nivel1 = createNivelView({
     prefix: 'act',
-    acciones: M.ACTIVOS_SERVICIOS_ACCIONES,
+    acciones: M.PRIMER_NIVEL_ACCIONES,
     equipo: null,
     aliases: { 'AGENDAR ENTREGA FINAL': 'AGENDA ENTREGA FINAL' },
     cards: [
+      { title: 'En Crear', accion: 'CREAR', color: T.accionColor('CREAR') },
       { title: 'En Realizar', accion: 'REALIZAR', color: T.accionColor('REALIZAR') },
       { title: 'En Cierre', accion: 'CIERRE', color: T.accionColor('CIERRE') },
       { title: 'En Entrega Final', accion: 'ENTREGA FINAL', color: T.accionColor('ENTREGA FINAL') },

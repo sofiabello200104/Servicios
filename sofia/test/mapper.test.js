@@ -1882,6 +1882,26 @@ test('buildActivos filters.productos narrows kpis, charts, rows and the future-d
   assert.equal(mapper.buildActivos(t, { productos: ['all'] }, opts).rows.length, 3);
 });
 
+/* -------- buildActivos: CREAR only in Primer Nivel -------- */
+
+test('buildActivos includes CREAR only when the view lists it (Primer Nivel), dated by Fecha when there is no support date', () => {
+  const rows = [
+    rawActivoTicket({ ID: 1, Accion: 'REALIZAR' }),
+    rawActivoTicket({ ID: 2, Accion: 'CREAR', Fecha: '2026-08-03T00:00:00', Fecha_Soporte_Inicial: null }),
+    rawActivoTicket({ ID: 3, Accion: 'CREAR', Estado: 2 })
+  ];
+  const t = mapper.normalizeTickets(rows);
+  const primer = mapper.buildActivos(t, {}, { acciones: mapper.PRIMER_NIVEL_ACCIONES });
+  assert.deepEqual(primer.rows.map((r) => r.id), [1, 2]);
+  assert.equal(primer.kpis.totalAcciones, 2);
+  assert.equal(primer.rows[1].fechaAccion, '2026-08-03');
+  assert.deepEqual(mapper.buildActivos(t, { fechaCreacionFrom: '2026-08-02' }, { acciones: mapper.PRIMER_NIVEL_ACCIONES }).rows.map((r) => r.id), [2]);
+
+  // Other views keep CREAR out of the universe.
+  assert.deepEqual(mapper.buildActivos(t, {}, { acciones: mapper.ACTIVOS_SERVICIOS_ACCIONES }).rows.map((r) => r.id), [1]);
+  assert.equal(mapper.buildActivos(t, {}, {}).kpis.total, 1);
+});
+
 /* -------- buildActivos: filters.proceso -------- */
 
 test('buildActivos filters.proceso narrows kpis and rows to the marked proceso; procesoOptions stay whole-universe', () => {

@@ -520,7 +520,10 @@ Un ticket es "activo" cuando se cumplen **ambas** condiciones:
   aliases `Estado` / `Activo` / `Estado_Ticket`, ver `parseEstado()`).
 - **`Accion` (insensible a mayúsculas y con trim) != `CREAR`** — la
   comparación usa `accionNorm`, que `normalizeTickets` ya calcula en mayúsculas
-  y sin espacios (el dataset trae variantes como `"Crear"`).
+  y sin espacios (el dataset trae variantes como `"Crear"`). Excepción:
+  **Primer Nivel de Atención** sí incluye `CREAR` (`PRIMER_NIVEL_ACCIONES`,
+  tarjeta "En Crear"); su fecha es Fecha Soporte Inicial o, si viene vacía,
+  la `Fecha` del ticket.
 
 ### Buckets (sobre el universo activo)
 

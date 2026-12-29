@@ -1676,6 +1676,9 @@
   // The 4 Primer Nivel acciones. "AGENDAR ENTREGA FINAL" is accepted as an
   // alias of the feed's "AGENDA ENTREGA FINAL" (same acción, both spellings).
   var ACTIVOS_SERVICIOS_ACCIONES = ['REALIZAR', 'AGENDA ENTREGA FINAL', 'AGENDAR ENTREGA FINAL', 'ENTREGA FINAL', 'CIERRE'];
+  // Primer Nivel de Atención view: the Servicios acciones plus CREAR (the
+  // ticket was just created and is still waiting for first-level work).
+  var PRIMER_NIVEL_ACCIONES = ['CREAR'].concat(ACTIVOS_SERVICIOS_ACCIONES);
   var ACTIVOS_CALIDAD_ACCIONES = ['REVISION EN PLANTA', 'REVISION CALIDAD', 'REVISION DEV', 'REVISION SOLUCION', 'ACTUALIZA VERSION', 'ACTUALIZAR VERSION'];
 
   // Per-bar color mapping for "Tickets Abiertos por Acción (General)",
@@ -1739,6 +1742,7 @@
   // Si la fecha de esa acción viene vacía, se usa Fecha Soporte Inicial.
   function fechaAccionActual(t) {
     var a = t.accionNorm, d = null;
+    if (a === 'CREAR') return t.fechaSoporteInicial || t.fecha || null;
     if (a === 'ENTREGA FINAL' || a === 'AGENDA ENTREGA FINAL' || a === 'AGENDAR ENTREGA FINAL') d = t.fechaEntregaInicial;
     else if (a === 'CIERRE') d = t.fechaEntregaFinal || t.fechaSoporteFinal;
     else if (a === 'REVISION CALIDAD') d = t.fechaCalidadInicial;
@@ -1762,7 +1766,9 @@
 
     // Universe first (Estado + Accion), independent of the optional filters
     // below -- matches "filters apply on top of the universe" from the spec.
-    var universe = tickets.filter(function (t) { return t.estado === 1 && t.accionNorm !== 'CREAR'; });
+    // CREAR stays out unless the view explicitly lists it (Primer Nivel).
+    var incluyeCrear = !!accionesPermitidas && accionesPermitidas.indexOf('CREAR') !== -1;
+    var universe = tickets.filter(function (t) { return t.estado === 1 && (incluyeCrear || t.accionNorm !== 'CREAR'); });
     var displayName = resolveRecursoDisplayNames(universe.map(recursoAsignado));
     // Real name, used for the detail (table / summary) even when the
     // resource is grouped as "Otro" in filters and charts.
@@ -2358,6 +2364,7 @@
     buildDashboardCentral: buildDashboardCentral,
     DASH_SERIES: DASH_SERIES,
     ACTIVOS_SERVICIOS_ACCIONES: ACTIVOS_SERVICIOS_ACCIONES,
+    PRIMER_NIVEL_ACCIONES: PRIMER_NIVEL_ACCIONES,
     SEGUNDO_NIVEL_ACCIONES: SEGUNDO_NIVEL_ACCIONES,
     buildSegundoNivel: buildSegundoNivel
   };

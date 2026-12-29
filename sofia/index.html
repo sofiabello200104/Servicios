@@ -492,8 +492,8 @@
             <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" for="filter-act-creacion-hasta">Activo hasta</label>
             <input type="date" id="filter-act-creacion-hasta" class="filter-select input-base" />
           </div>
-          <!-- Acción (selección múltiple): solo las 4 acciones de Primer Nivel
-               (REALIZAR, CIERRE, ENTREGA FINAL, AGENDAR ENTREGA FINAL), todas marcadas
+          <!-- Acción (selección múltiple): solo las 5 acciones de Primer Nivel
+               (CREAR, REALIZAR, CIERRE, ENTREGA FINAL, AGENDAR ENTREGA FINAL), todas marcadas
                por defecto; sincronizada con el clic en "Tickets Abiertos por Acción". -->
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1" id="filter-act-accion-label">Acción</label>
@@ -531,7 +531,7 @@
         <!-- KPIs -->
         <!-- Tickets Activos + una tarjeta por cada una de las 4 acciones; clic en una
              tarjeta de acción = filtrar esa acción (reemplaza la gráfica por acción) -->
-        <div id="kpi-row-act" class="card-loading-target grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-3"></div>
+        <div id="kpi-row-act" class="card-loading-target grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-3"></div>
 
         <!-- Nota sobre fechas futuras: mismo estilo que la Memoria de cálculo de Capacidad -->
         <div id="act-fechas-banner" class="flex items-start gap-2 bg-brand-50 border border-brand-200 rounded-xl px-4 py-2.5 mb-6 text-[11px] text-brand-800">
