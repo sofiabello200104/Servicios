@@ -27,7 +27,11 @@ module.exports = async function handler(req, res) {
 
   let f = null;
   try { f = new URL(req.url, 'http://localhost').searchParams.get('f'); } catch (e) { f = null; }
-  const target = resolveStatic(f, process.cwd());
+  if (!f && req.query && typeof req.query.f === 'string') f = req.query.f;
+  // includeFiles places the files under the function's cwd; fall back to the
+  // project root relative to this file if they are not there.
+  const root = fs.existsSync(path.join(process.cwd(), 'index.html')) ? process.cwd() : path.join(__dirname, '..');
+  const target = resolveStatic(f, root);
   if (!target) return notFound(res);
 
   fs.readFile(target.file, (err, data) => {
