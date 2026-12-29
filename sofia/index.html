@@ -62,6 +62,10 @@
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         Segundo Nivel de Atención
       </a>
+      <a data-view="flujo" class="nav-item flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-slate-600">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4M16 17H4m0 0l4-4m-4 4l4 4"/></svg>
+        Flujo
+      </a>
       <a data-view="correspondencia" class="nav-item flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-slate-600">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l9 6 9-6M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"/></svg>
         Correspondencia Recibida
@@ -674,6 +678,9 @@
       </div>
 
       <!-- ========================= SEGUNDO NIVEL DE ATENCIÓN ========================= -->
+      <!-- ========================= FLUJO DE REQUERIMIENTOS ========================= -->
+      <div id="flujo-content" class="view"></div>
+
       <div id="segundo-nivel-content" class="view">
 
         <!-- Filtros -->
@@ -824,6 +831,8 @@
 <script src="assets/js/render.js"></script>
 <script src="assets/js/calendar.js"></script>
 <script src="assets/js/correspondencia.js"></script>
+<script src="assets/js/flujo-core.js"></script>
+<script src="assets/js/flujo.js"></script>
 <script src="assets/js/dashboard.js"></script>
 <script src="assets/js/parametrizacion.js"></script>
 <script src="assets/js/app.js"></script>

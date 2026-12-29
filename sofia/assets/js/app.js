@@ -17,8 +17,12 @@
     // call -- see odd/tasks/primer-nivel-atencion.md's "Naming scope").
     activos: { title: 'Primer Nivel de Atención', crumb: 'Panel' },
     'segundo-nivel': { title: 'Segundo Nivel de Atención', crumb: 'Panel' },
-    correspondencia: { title: 'Correspondencia Recibida', crumb: 'Panel' }
+    correspondencia: { title: 'Correspondencia Recibida', crumb: 'Panel' },
+    flujo: { title: 'Flujo de Requerimientos', crumb: 'Panel' }
   };
+  // Views that do not depend on the OData tickets load (they have their own
+  // data source), so they stay on screen over the loading/empty states.
+  const INDEPENDENT_VIEWS = ['correspondencia', 'flujo'];
   const LAST_VIEW_KEY = 'sofia_last_view';
 
   let _currentTickets = [];
@@ -87,7 +91,7 @@
     if (retry) retry.hidden = !conexion;
     if (param) param.className = conexion ? 'btn-secondary' : 'btn-primary';
     // Correspondencia doesn't depend on tickets: keep it on screen.
-    if (_currentView === 'correspondencia') {
+    if (INDEPENDENT_VIEWS.indexOf(_currentView) !== -1) {
       setLoadingVisible(false);
       document.getElementById('empty-state').style.display = 'none';
       document.getElementById('views-root').style.display = '';
@@ -275,12 +279,13 @@
     const emptyEl = document.getElementById('empty-state');
     const rootEl = document.getElementById('views-root');
     if (emptyEl && rootEl) {
-      const showRoot = _hasData || view === 'correspondencia';
+      const showRoot = _hasData || INDEPENDENT_VIEWS.indexOf(view) !== -1;
       rootEl.style.display = showRoot ? '' : 'none';
       emptyEl.style.display = showRoot ? 'none' : (_emptyWanted ? '' : 'none');
       setLoadingVisible(!showRoot && _loadingWanted);
     }
     if (view === 'correspondencia') window.SOFIA_CORRESPONDENCIA.show();
+    if (view === 'flujo') window.SOFIA_FLUJO_VIEW.show();
 
     if (view === 'capacidad' && _hasData && _capacidadStale) {
       window.SOFIA_RENDER.renderCapacidad(_currentTickets, _currentExtraRows, { failedSources: _extraSourcesFailed });
