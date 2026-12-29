@@ -57,6 +57,10 @@
       "dest": "/login.html"
     },
     {
+      "src": "/login.js",
+      "dest": "/login.js"
+    },
+    {
       "src": "/assets/(.*)",
       "dest": "/assets/$1"
     },

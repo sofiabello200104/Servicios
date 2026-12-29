@@ -147,7 +147,9 @@ function clearCookie(secure) {
 
 function isPublicPath(pathname, method) {
   const m = String(method || 'GET').toUpperCase();
-  if (pathname === '/login') return m === 'GET' || m === 'HEAD';
+  // /login.js is the login page's script: the local server's CSP forbids
+  // inline scripts, and the login page cannot load /assets/* (protected).
+  if (pathname === '/login' || pathname === '/login.js') return m === 'GET' || m === 'HEAD';
   if (pathname === '/api/login' || pathname === '/api/logout') return m === 'POST';
   return false;
 }

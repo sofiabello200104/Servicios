@@ -1,9 +1,10 @@
 'use strict';
 
 // SOFIA dashboard server — plain Node http module, no dependencies, no build
-// step. Deliberately simpler than the pruebapony reference: no login, no
-// sessions, no SQLite — config is a single JSON file on disk, and every
-// visitor of this app sees the same OData connection.
+// step. Deliberately simpler than the pruebapony reference: no user table, no
+// SQLite — config is a single JSON file on disk, and every
+// visitor of this app sees the same OData connection. Access is gated by one
+// shared credential (SOFIA_AUTH_USER / SOFIA_AUTH_PASSWORD, see lib/auth-core.js).
 
 const http = require('http');
 const https = require('https');
@@ -12,6 +13,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { URL } = require('url');
 const novedades = require('./lib/novedades-core');
+const auth = require('./lib/auth-core');
 
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
@@ -116,7 +118,8 @@ function resolveStaticPath(rawUrl) {
 }
 
 function isAllowedStaticPath(relativePath) {
-  return relativePath === 'index.html' || relativePath.startsWith('assets' + path.sep);
+  return relativePath === 'index.html' || relativePath === 'login.html' || relativePath === 'login.js' ||
+    relativePath.startsWith('assets' + path.sep);
 }
 
 function serveStatic(req, res) {
@@ -443,10 +446,67 @@ async function handleNovedades(req, res) {
   sendJson(res, result.status, result.body);
 }
 
+/* ==================== Auth ==================== */
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function sendAuthResult(res, result) {
+  const body = JSON.stringify(result.body);
+  res.writeHead(result.status, Object.assign(
+    { 'Content-Type': 'application/json; charset=utf-8' }, SECURITY_HEADERS, result.headers
+  ));
+  res.end(body);
+}
+
+async function handleLoginPost(req, res) {
+  let body = null;
+  try { body = await readJsonBody(req, 4096); } catch (e) { body = null; }
+  const result = await auth.handleLogin(process.env, body, TLS_ENABLED);
+  // Slow down brute force: failed attempts cost the caller extra time.
+  if (result.failed) await sleep(auth.FAILED_LOGIN_DELAY_MS);
+  sendAuthResult(res, result);
+}
+
+function serveLoginPage(req, res) {
+  const file = path.join(ROOT, 'login.html');
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404, SECURITY_HEADERS); return res.end('No encontrado.'); }
+    res.writeHead(200, Object.assign({
+      'Content-Type': MIME['.html'],
+      'Cache-Control': 'no-store'
+    }, SECURITY_HEADERS));
+    res.end(req.method === 'HEAD' ? undefined : data);
+  });
+}
+
+/* Runs before every route. Returns true when the request was answered here. */
+async function enforceAuth(req, res, urlPath) {
+  const decision = await auth.decide(process.env, {
+    method: req.method,
+    pathname: urlPath,
+    cookieHeader: req.headers.cookie || ''
+  });
+  if (decision.action === 'allow') return false;
+  if (decision.action === 'redirect') {
+    res.writeHead(302, Object.assign({ Location: decision.location, 'Cache-Control': 'no-store' }, SECURITY_HEADERS));
+    res.end();
+  } else if (decision.action === 'not_configured') {
+    sendJson(res, 503, { ok: false, reason: 'auth_not_configured' });
+  } else {
+    sendJson(res, 401, { ok: false, reason: 'unauthorized' });
+  }
+  return true;
+}
+
 /* ==================== Router ==================== */
 
-function requestHandler(req, res) {
+async function requestHandler(req, res) {
   const urlPath = req.url.split('?')[0];
+
+  if (await enforceAuth(req, res, urlPath)) return;
+  if (urlPath === '/api/login' && req.method === 'POST') return handleLoginPost(req, res);
+  if (urlPath === '/api/logout' && req.method === 'POST') return sendAuthResult(res, auth.handleLogout(TLS_ENABLED));
+  if (urlPath === '/login' && (req.method === 'GET' || req.method === 'HEAD')) return serveLoginPage(req, res);
 
   if (urlPath === '/api/config' && req.method === 'GET') return handleConfigGet(req, res);
   if (urlPath === '/api/config' && req.method === 'POST') return handleConfigPost(req, res);

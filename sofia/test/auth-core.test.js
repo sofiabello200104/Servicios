@@ -103,6 +103,7 @@ test('sessionCookie and clearCookie carry the hardening attributes', () => {
 
 test('isPublicPath only allows the login page and the auth POST endpoints', () => {
   assert.equal(core.isPublicPath('/login', 'GET'), true);
+  assert.equal(core.isPublicPath('/login.js', 'GET'), true);
   assert.equal(core.isPublicPath('/login', 'POST'), false);
   assert.equal(core.isPublicPath('/api/login', 'POST'), true);
   assert.equal(core.isPublicPath('/api/login', 'GET'), false);
