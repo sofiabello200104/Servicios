@@ -25,6 +25,13 @@
     "api/page.js": {
       "maxDuration": 10,
       "includeFiles": "{index.html,assets/**}"
+    },
+    "api/flujo.js": {
+      "maxDuration": 30
+    },
+    "api/flujo-snapshot.js": {
+      "maxDuration": 300,
+      "includeFiles": "assets/js/{mapper,theme,flujo-core}.js"
     }
   },
   "routes": [
@@ -47,6 +54,14 @@
     {
       "src": "/api/novedades",
       "dest": "/api/novedades.js"
+    },
+    {
+      "src": "/api/flujo-snapshot",
+      "dest": "/api/flujo-snapshot.js"
+    },
+    {
+      "src": "/api/flujo",
+      "dest": "/api/flujo.js"
     },
     {
       "src": "/api/login",
@@ -101,5 +116,11 @@
       ]
     }
   ],
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)scripts'"
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)scripts'",
+  "crons": [
+    {
+      "path": "/api/flujo-snapshot",
+      "schedule": "0 11 * * *"
+    }
+  ]
 }

@@ -14,12 +14,16 @@ const zlib = require('zlib');
 const { URL } = require('url');
 const novedades = require('./lib/novedades-core');
 const auth = require('./lib/auth-core');
+const flujoApi = require('./lib/flujo-api');
+const flujoStore = require('./lib/flujo-store');
+const odataFetch = require('./lib/odata-fetch');
 
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const CONFIG_PATH = path.join(DATA_DIR, 'config.json');
 const SAMPLE_PATH = path.join(DATA_DIR, 'sample-tickets.json');
 const NOVEDADES_PATH = path.join(DATA_DIR, 'novedades.json');
+const FLUJO_DIR = path.join(DATA_DIR, 'flujo');
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
 // TLS: when certs/key.pem + certs/cert.pem exist the server speaks HTTPS,
@@ -446,6 +450,28 @@ async function handleNovedades(req, res) {
   sendJson(res, result.status, result.body);
 }
 
+/* Flujo module: same handlers as api/flujo.js and api/flujo-snapshot.js. Redis
+   when the KV_/UPSTASH_ REST env vars are set, otherwise data/flujo/. The
+   snapshot fetches OData with the saved config (or the SOFIA_ODATA_* env). */
+function runFlujoHandler(handler, req, res, deps) {
+  Object.keys(SECURITY_HEADERS).forEach((k) => res.setHeader(k, SECURITY_HEADERS[k]));
+  return handler(req, res, Object.assign({
+    env: process.env,
+    store: flujoStore.resolveFlujoStore(process.env, FLUJO_DIR),
+    // POST only reaches here after enforceAuth() validated the session cookie.
+    requireSession: async () => true
+  }, deps));
+}
+
+function handleFlujoSnapshot(req, res) {
+  return runFlujoHandler(flujoApi.snapshotHandler, req, res, {
+    fetchRows: () => {
+      const cfg = readConfig();
+      return odataFetch.fetchTicketRows(cfg.endpointUrl ? cfg : odataFetch.configFromEnv(process.env), process.env);
+    }
+  });
+}
+
 /* ==================== Auth ==================== */
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -503,7 +529,10 @@ async function enforceAuth(req, res, urlPath) {
 async function requestHandler(req, res) {
   const urlPath = req.url.split('?')[0];
 
-  if (await enforceAuth(req, res, urlPath)) return;
+  // GET /api/flujo-snapshot is the cron entry point: the handler itself checks
+  // `Authorization: Bearer CRON_SECRET` (a session GET is refused there).
+  const cronEntry = urlPath === '/api/flujo-snapshot' && req.method === 'GET';
+  if (!cronEntry && await enforceAuth(req, res, urlPath)) return;
   if (urlPath === '/api/login' && req.method === 'POST') return handleLoginPost(req, res);
   if (urlPath === '/api/logout' && req.method === 'POST') return sendAuthResult(res, auth.handleLogout(TLS_ENABLED));
   if (urlPath === '/login' && (req.method === 'GET' || req.method === 'HEAD')) return serveLoginPage(req, res);
@@ -516,6 +545,8 @@ async function requestHandler(req, res) {
   if ((urlPath === '/odata-proxy' || urlPath === '/api/odata-proxy') && req.method === 'GET') return handleODataProxyGet(req, res);
   if (urlPath === '/api/sample' && req.method === 'GET') return handleSampleGet(req, res);
   if (urlPath === '/api/novedades') return handleNovedades(req, res);
+  if (urlPath === '/api/flujo-snapshot') return handleFlujoSnapshot(req, res);
+  if (urlPath === '/api/flujo') return runFlujoHandler(flujoApi.flujoHandler, req, res);
 
   if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res);
 
