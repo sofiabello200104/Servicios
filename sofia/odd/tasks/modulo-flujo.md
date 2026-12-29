@@ -22,7 +22,7 @@ The OData feed (ID12086_Tickets_medidor, the only source, confirmed by the owner
 ## Scope / tasks
 - [x] T1 `lib/flujo-core.js` (pure): flow constants + aliases, classify transition, compact snapshot, diff -> events, daily counts, aggregations for the UI (per-person inventory over a range, daily series, matrices, out-of-flow list, dwell time, reassignment ranking). Tests in `test/flujo-core.test.js`, wired into `npm test`.
 - [x] T2 Storage + API: Redis/file store, `api/flujo-snapshot.js` (cron or session), `api/flujo.js` (GET range data, session-protected via `lib/vercel-auth.js`), `server.js` local routes, `vercel.json` routes/functions/crons. Tests for store + handlers.
-- [ ] T3 UI module "Flujo": sidebar entry, view, filters (Primer Nivel style), KPIs, charts (theme palette via `SOFIA_THEME`, dataviz rules), tables, "Tomar foto ahora", empty state explaining history starts on first snapshot.
+- [x] T3 UI module "Flujo": sidebar entry, view, filters (Primer Nivel style), KPIs, charts (theme palette via `SOFIA_THEME`, dataviz rules), tables, "Tomar foto ahora", empty state explaining history starts on first snapshot.
 - [ ] T4 README section + owner setup (CRON_SECRET in Vercel) + production check.
 
 ## Acceptance criteria
@@ -41,6 +41,7 @@ The OData feed (ID12086_Tickets_medidor, the only source, confirmed by the owner
 - Created 2026-12-29.
 - T1 done (7d9509f): single UMD source `assets/js/flujo-core.js` (browser `window.SOFIA_FLUJO`, served by the protected `api/page.js` allowlist), `lib/flujo-core.js` re-exports it for functions. `test/flujo-core.test.js` 23/23. Mapper now also exports `recursoAsignado` and `resolveRecursoDisplayNames`.
 - T2 done (27b0ec2): `lib/flujo-store.js` (Redis + `data/flujo/`), `lib/flujo-snapshot.js` (`runSnapshot`, idempotent per Bogota day via last+base), `lib/flujo-api.js`, `lib/odata-fetch.js`, `api/flujo.js`, `api/flujo-snapshot.js`, `server.js` routes, `vercel.json` routes/functions/cron (`0 11 * * *`). `test/flujo-api.test.js` 21/21; `npm test` all suites green. Measured: synthetic 5,000 active tickets -> packed snapshot ~122 KB (state last+base ~244 KB, under Upstash 1 MB), packed day counts ~17 KB (~3 KB gzip).
+- T3 done (c0e1cde, 4942131): `assets/js/flujo.js` (view `window.SOFIA_FLUJO_VIEW`, loaded after `flujo-core.js`), sidebar entry + `#flujo-content` in `index.html`, `app.js` treats Flujo as an independent view (shown without the OData tickets load), `.flujo-*` CSS. Sections: snapshot header + button, filters, KPIs, inventory table (row click toggles Recurso), daily line chart (theme categorical, max 6 recursos else total), accion matrix (single-hue heatmap; hatch = out of flow, outline = next step), transfers top 15, out-of-flow table (paginated), dwell-time bar chart, reassignment ranking, empty states. New pure helper `layoutAccionMatrix` (+1 test): flujo-core 24/24; `npm test` all green (mapper 166, novedades 17, auth 14, vercel-gate 9, flujo-core 24, flujo-api 21). Checked: `node --check`, local server (login, `/api/flujo` 200 with 2 seeded days, `/` and `/assets/js/flujo.js` 200 with cookie, 401/302 without), stubbed-DOM smoke run of the view over the real API payload. Not verified in a real browser (no visual check). Seeded `data/flujo/` removed, server stopped.
 
 ## Next step
-T3 (UI). Owner setup still pending: CRON_SECRET in Vercel (T4).
+T4 (README + owner setup + production check; owner should eyeball the UI in a browser first). Owner setup still pending: CRON_SECRET in Vercel (T4).
