@@ -2316,6 +2316,8 @@
     parseFecha: parseFecha,
     monthKey: monthKey,
     toTitleCase: toTitleCase,
+    recursoAsignado: recursoAsignado,
+    resolveRecursoDisplayNames: resolveRecursoDisplayNames,
     initialsFromName: initialsFromName,
     CAP_CARD_RECURSOS: CAP_CARD_RECURSOS,
     CAP_DEFAULT_RECURSOS: CAP_DEFAULT_RECURSOS,
