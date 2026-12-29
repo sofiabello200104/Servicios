@@ -57,6 +57,8 @@ Today everything is public: `index.html`, `/assets/*`, `/api/odata-proxy` (ticke
 - Reason: middleware did not run in production with legacy routes; moved enforcement into functions. Observed in prod: with no cookie `/`, `/assets/js/app.js`, `/api/odata-proxy`, `/api/config`, `/api/novedades` returned 200.
 - T5 evidence: `npm test` = 166 + 17 + 14 + 9 pass (new vercel-gate suite). Fake req/res: page.js without cookie -> 302 /login; with valid cookie -> 200 index.html and 200 assets/js/app.js (application/javascript); f=../server.js and f=assets/../certs/key.pem -> 404; every protected API handler -> 401 without session, before any upstream call. vercel.json parses.
 - Not verified: real Vercel (req.url shape with legacy routes dest query, includeFiles path).
+- Production check after c72d626 (no session): `/` and `/assets/js/app.js` -> 302 /login; `/api/odata-proxy`, `/api/config`, `/api/novedades`, `/api/sample` -> 401; `/login`, `/login.js` -> 200; bad login -> 401; forged cookie -> 302; `/certs/key.pem` -> 302.
+- Pending: owner confirms that after logging in on production the dashboard and its data load (logged-in path cannot be checked without the credential).
 
 ## Next step
-Owner creates SOFIA_AUTH_* env vars in Vercel, then review/push; post-deploy check from README.
+Owner logs in on production and confirms data loads.
