@@ -27,10 +27,10 @@ Today everything is public: `index.html`, `/assets/*`, `/api/odata-proxy` (ticke
 - Artifacts in English; UI copy in Spanish (existing project language).
 
 ## Tasks
-- [ ] T1 `lib/auth-core.js` + tests + `npm test` wiring.
-- [ ] T2 Vercel: `middleware.js`, `api/login.js`, `api/logout.js`, `vercel.json`.
-- [ ] T3 Local `server.js` integration + `login.html` + logout button + 401 handling in the frontend.
-- [ ] T4 README + owner setup steps (env vars in Vercel, then deploy) + post-deploy check that `/` redirects and `/api/odata-proxy` returns 401 without a session.
+- [x] T1 `lib/auth-core.js` + tests + `npm test` wiring. (1d353b6)
+- [x] T2 Vercel: `middleware.js`, `api/login.js`, `api/logout.js`, `vercel.json`. (cc73b5a)
+- [x] T3 Local `server.js` integration + `login.html` + logout button + 401 handling in the frontend. (814db59)
+- [x] T4 README + owner setup steps (env vars in Vercel, then deploy) + post-deploy check that `/` redirects and `/api/odata-proxy` returns 401 without a session.
 
 ## Acceptance criteria
 - Without a session: `/` -> 302 `/login`; `/assets/js/app.js` -> 302 `/login`; `/api/odata-proxy`, `/api/config`, `/api/novedades` -> 401.
@@ -47,6 +47,10 @@ Today everything is public: `index.html`, `/assets/*`, `/api/odata-proxy` (ticke
 
 ## Progress
 - Created 2026-12-28.
+- T1-T4 implemented. `npm test`: 166 + 17 + 14 tests pass (auth-core: 14).
+- Local smoke (PORT=3999, https self-signed): `/` 302 /login; `/assets/js/app.js` 302; `/api/odata-proxy` and `/api/config` 401; wrong login 401 no cookie; right login 200 + Set-Cookie; with cookie `/` 200; logout clears cookie. Without env: POST /api/login 503, `/api/config` 503. Server killed, port free.
+- Not verified: real Vercel deployment (middleware + legacy `routes` interplay).
+- Note: `/login.js` is also public (server CSP forbids inline scripts; `/assets/*` is protected).
 
 ## Next step
-T1.
+Owner creates SOFIA_AUTH_* env vars in Vercel, then review/push; post-deploy check from README.

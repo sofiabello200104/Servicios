@@ -49,6 +49,44 @@ credenciales reales. Ese fixture es ahora una instantánea fija versionada en
 git: el `Libro1.xlsx` del que se generaba y su script `generate-sample.py`
 se eliminaron el 2026-10-01 (ver "Fuente de las entidades OData").
 
+## Acceso (inicio de sesión)
+
+Todo el dashboard (página, `/assets/*` y cada `/api/*`) exige una sola
+credencial compartida, tanto en Vercel como en `server.js` local.
+
+| Variable | Obligatoria | Descripción |
+|---|---|---|
+| `SOFIA_AUTH_USER` | Sí | Usuario. |
+| `SOFIA_AUTH_PASSWORD` | Sí | Contraseña (márcala como Sensitive en Vercel). |
+| `SOFIA_AUTH_SECRET` | No | Secreto para firmar sesiones. Si falta, la clave se deriva de usuario + contraseña: cambiar la contraseña cierra todas las sesiones. |
+
+Comportamiento:
+
+- Sin sesión: las páginas y assets responden `302 /login`; las rutas `/api/*`
+  responden `401`. Públicos: `GET /login`, `POST /api/login`, `POST /api/logout`.
+- Sesión: cookie `sofia_session` firmada (HMAC-SHA256), `HttpOnly; SameSite=Lax`
+  (`Secure` en Vercel y en local con HTTPS), vigencia de 12 h. El botón
+  "Cerrar sesión" del sidebar la borra. Si una llamada a la API devuelve 401, el
+  frontend vuelve a `/login`.
+- Credencial incorrecta: `401` sin cookie y con una espera de ~500 ms.
+- Falla cerrado: si las variables no están definidas, solo se sirve `/login`, el
+  inicio de sesión responde `503 auth_not_configured` y el resto de rutas no
+  se sirven (la página muestra "El acceso no está configurado en el servidor.").
+- En Vercel el control lo hace `middleware.js` (corre antes de todo, también
+  sobre estáticos); en local, el mismo núcleo (`lib/auth-core.js`) al inicio del
+  router de `server.js`.
+
+### Configuración en Vercel (una sola vez)
+
+1. **Settings** > **Environment Variables**: crea `SOFIA_AUTH_USER` y
+   `SOFIA_AUTH_PASSWORD` (y opcionalmente `SOFIA_AUTH_SECRET`, una cadena larga
+   aleatoria) para Production (y Preview si lo usas).
+2. Haz el deploy (o **Redeploy**) para que tomen las variables. No hagas el deploy
+   sin crearlas antes: el sitio quedaría bloqueado para todos.
+3. Verifica sin sesión: `/` responde 302 a `/login` y `/api/odata-proxy` responde 401.
+
+En local: `SOFIA_AUTH_USER=usuario SOFIA_AUTH_PASSWORD=clave npm start`.
+
 ## Estructura del proyecto
 
 ```
@@ -59,6 +97,10 @@ assets/js/mapper.js          Capa pura de datos (fechas, normalización, buildRe
 assets/js/data-sources.js    Registro + fetch + normalización de las 4 fuentes OData extra de Capacidad (Tarea, Tarea con Revisión, Seguimiento Cliente, Capacitación) — dual Node/browser
 assets/js/novedades.js       Tarjeta "Novedades" de Capacidad (lista, alta, baja, clave de edición) + llamadas a /api/novedades
 api/novedades.js             Función Vercel de novedades (GET / POST / DELETE)
+lib/auth-core.js             Núcleo de autenticación (credencial, sesión firmada, decisión por ruta) compartido por middleware.js, api/login.js y server.js
+middleware.js                Middleware de Vercel: exige sesión en todas las rutas
+api/login.js, api/logout.js  Funciones Vercel de inicio y cierre de sesión
+login.html, login.js         Página de inicio de sesión (pública)
 lib/novedades-core.js        Validación, clave de edición y almacenamiento (Redis REST o archivo) compartidos por Vercel y server.js
 assets/js/charts.js          Helpers de Chart.js (registry, kpiCard, doughnut, barChart, gauge, lineChart, data labels)
 assets/js/render.js          Renderizado de las cuatro vistas (filtros, KPIs, charts, tablas)
